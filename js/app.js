@@ -23,7 +23,7 @@ const zoomBtn = el('zoomBtn');
 const DEFAULT_HINT = '바코드를 네모 안에 비추면 알아서 찍혀요';
 const CAMERA_KEY = 'scan.camera';   // 고른 카메라를 기억해 두는 이름
 const SOUND_KEY = 'scan.sound';     // 소리를 껐는지 기억해 두는 이름
-const ZOOM_KEY = 'scan.zoom';       // 확대를 껐는지 기억해 두는 이름
+const ZOOM_KEY = 'scan.zoom';       // 확대를 켰는지 기억해 두는 이름
 const ZOOM_IN = 2;                  // 확대했을 때의 배율
 
 // ───────── 어디서 열었는지 알아내기 ─────────
@@ -168,8 +168,9 @@ function saveCameraChoice(id) {
   try { if (id) localStorage.setItem(CAMERA_KEY, id); else localStorage.removeItem(CAMERA_KEY); } catch (err) { /* 무시 */ }
 }
 
+// 확대는 기본이 1배다 (1배로도 잘 읽힌다는 시험 결과가 있어서, 2배는 버튼을 눌렀을 때만 쓴다)
 function loadZoomChoice() {
-  try { return localStorage.getItem(ZOOM_KEY) !== 'off'; } catch (err) { return true; }
+  try { return localStorage.getItem(ZOOM_KEY) === 'on'; } catch (err) { return false; }
 }
 function saveZoomChoice(on) {
   try { localStorage.setItem(ZOOM_KEY, on ? 'on' : 'off'); } catch (err) { /* 무시 */ }
@@ -254,7 +255,7 @@ async function refreshCameraControls() {
 }
 
 // 확대 배율을 맞춘다.
-// 2배로 당겨 보면 폰을 책에서 조금 떨어뜨려도 바코드가 크게 잡혀서, 초점이 잘 맞고 더 빨리 읽힌다.
+// 2배로 당겨 보면 폰을 책에서 조금 떨어뜨려도 바코드가 크게 잡힌다. 작은 바코드가 잘 안 읽힐 때 쓴다.
 async function applyZoom() {
   const range = scanner.info().zoomRange;
   // 배율을 1배, 2배처럼 말하는 기기에서만 쓴다 (범위가 1 이하에서 시작하고 2 이상까지 되는 경우)

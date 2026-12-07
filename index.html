@@ -4,76 +4,153 @@
 <meta charset="utf-8">
 <!-- 폰 화면에 꽉 차게, 노치와 홈 막대 영역까지 쓰도록 한다 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0D142B">
+<meta name="theme-color" content="#F3F4F0">
 <!-- 홈 화면 아이콘을 눌렀을 때 사파리로 열리게 둔다.
      아이폰은 홈 화면 어플(주소 막대 없는 방식)로 열면 켤 때마다 카메라 허용을 다시 묻는데,
      사파리에서는 이 사이트의 카메라를 한 번 '허용'으로 정해 두면 다시 묻지 않는다. -->
-<meta name="apple-mobile-web-app-title" content="책 찍기">
-<title>바코드 시험판</title>
-<!-- 홈 화면에 추가했을 때 쓰는 이름과 아이콘 -->
+<meta name="apple-mobile-web-app-title" content="책탑">
+<title>책탑</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-180.png">
 <link rel="icon" href="icons/icon-180.png">
-<!-- 글꼴: 숫자와 제목은 Hahmlet, 나머지는 IBM Plex Sans KR -->
+<!-- 글꼴: 숫자와 날짜는 Hahmlet, 나머지는 IBM Plex Sans KR -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&amp;family=IBM+Plex+Sans+KR:wght@400;500;600;700&amp;display=swap">
-<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/main.css">
 </head>
 <body>
 
-<!-- 1. 시작 화면: 시험 방법 안내와 카메라 켜기 버튼 -->
-<main id="intro" class="screen intro">
-  <div class="intro-top">
-    <p id="modeLabel" class="mode"></p>
-    <!-- 카카오톡 같은 앱 안에서 열렸을 때만 보이는 안내. 사파리로 넘기는 버튼이 들어 있다 -->
-    <div id="inappBox" class="inapp" hidden>
-      <p id="inappText" class="inapp-text"></p>
-      <div class="inapp-actions">
-        <button id="openOutBtn" type="button" class="small-btn">사파리로 열기</button>
-        <button id="copyUrlBtn" type="button" class="small-btn line">주소 복사</button>
-      </div>
-      <p id="inappMsg" class="inapp-msg" role="status"></p>
+<!-- 0. 여는 중: 폰 안 저장소를 읽는 아주 짧은 동안만 보인다 -->
+<div id="boot" class="screen boot" aria-hidden="true">
+  <div class="logo-tower">
+    <div class="spine ko" style="width:120px;margin-left:10px"></div>
+    <div class="spine listen" style="width:96px;margin-left:26px"></div>
+    <div class="spine en" style="width:112px;margin-left:4px"></div>
+    <div class="floor"></div>
+  </div>
+</div>
+
+<!-- 1. 로그인 화면 -->
+<main id="login" class="screen login" hidden>
+  <div class="login-top">
+    <!-- 책탑 그림: 읽은 책을 책등으로 쌓아 올린 모양 -->
+    <div class="logo-tower" aria-hidden="true">
+      <div class="spine en" style="width:104px;margin-left:30px"></div>
+      <div class="spine ko" style="width:132px;margin-left:8px"></div>
+      <div class="spine ko" style="width:118px;margin-left:24px"></div>
+      <div class="spine listen" style="width:140px;margin-left:0"></div>
+      <div class="spine ko" style="width:124px;margin-left:16px"></div>
+      <div class="spine en" style="width:136px;margin-left:6px"></div>
+      <div class="floor"></div>
     </div>
-    <h1>바코드 시험판</h1>
-    <p class="lead">책 10권을 쌓아 놓고 뒤표지의 바코드를 차례로 비춰 보세요. 얼마나 빨리, 정확하게 읽는지 확인하는 화면이에요.</p>
-    <ol class="steps">
-      <li>카메라 켜기를 누르고 카메라를 허용해요.</li>
-      <li>바코드를 네모 안에 비추면 소리와 함께 번호가 떠요.</li>
-      <li>다 찍으면 기록 보기에서 결과를 복사해 보내 주세요.</li>
-    </ol>
+    <h1>책탑</h1>
+    <p class="lead">읽은 책을 쌓아 놓고 바코드를 찍으면 오늘의 독서기록이 돼요.</p>
   </div>
-  <div class="intro-bottom">
-    <p id="introError" class="error" role="alert" hidden></p>
-    <button id="startBtn" type="button" class="primary">카메라 켜기</button>
-    <p class="fine">찍히면 삑 소리가 나요. 찍기 화면 위쪽의 스피커 버튼으로 끌 수 있어요.</p>
+
+  <!-- 카카오톡 같은 앱 안에서 열렸을 때만 보이는 안내 -->
+  <div id="inappBox" class="inapp" hidden>
+    <p id="inappText" class="inapp-text"></p>
+    <div class="inapp-actions">
+      <button id="openOutBtn" type="button" class="small-btn">사파리로 열기</button>
+      <button id="copyUrlBtn" type="button" class="small-btn line">주소 복사</button>
+    </div>
+    <p id="inappMsg" class="inapp-msg" role="status"></p>
   </div>
+
+  <form id="loginForm" class="login-form" novalidate>
+    <label class="field">
+      <span>이메일</span>
+      <input id="loginEmail" type="email" name="email" autocomplete="username" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    </label>
+    <label class="field">
+      <span>비밀번호</span>
+      <input id="loginPassword" type="password" name="password" autocomplete="current-password" required>
+    </label>
+    <p id="loginError" class="error" role="alert" hidden></p>
+    <button id="loginBtn" type="submit" class="primary">로그인</button>
+    <p class="fine">가족 계정 하나로 로그인하면 어느 기기에서나 같은 기록이 보여요.</p>
+  </form>
 </main>
 
-<!-- 2. 찍기 화면: 카메라 영상 위에 네모, 방금 찍은 번호, 지금까지 권수 -->
+<!-- 2. 오늘 화면 -->
+<div id="app" class="screen app" hidden>
+  <div id="today" class="today">
+    <header class="day-head">
+      <button id="prevDay" type="button" class="arrow" aria-label="하루 전으로">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="day-title">
+        <h1 id="dayName"></h1>
+        <!-- 오늘이면 '오늘' 글자, 다른 날이면 '오늘로 돌아가기' 버튼이 된다 -->
+        <button id="dayNote" type="button" class="day-note"></button>
+      </div>
+      <button id="nextDay" type="button" class="arrow" aria-label="하루 뒤로">
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </header>
+
+    <!-- 인터넷이 끊겼거나 올리지 못한 기록이 있을 때만 보이는 한 줄 -->
+    <p id="syncNote" class="sync-note" role="status" hidden></p>
+
+    <!-- 그날 읽은 권수와 책탑 -->
+    <section class="hero" aria-label="그날 읽은 책">
+      <div class="hero-left">
+        <div class="hero-num"><span id="heroTotal">0</span><small>권</small></div>
+        <div id="heroLegend" class="legend"></div>
+      </div>
+      <div class="tower big" aria-hidden="true">
+        <div id="heroSpines" class="spines"></div>
+        <div class="floor"></div>
+      </div>
+    </section>
+
+    <!-- 분류별 카드 (한글책, 영어책, 집중듣기) -->
+    <main id="cats" class="cats"></main>
+  </div>
+
+  <!-- 아래 막대: 화면 이동과 큰 '책 찍기' 버튼 -->
+  <nav class="bar" aria-label="화면 이동">
+    <button id="tabToday" type="button" class="tab" aria-current="page">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2-1.4-4.6-1.9-8-1.5v12c3.4-.4 6 .1 8 1.5 2-1.4 4.6-1.9 8-1.5V5c-3.4-.4-6 .1-8 1.5zM12 6.5v12"/></svg>
+      오늘
+    </button>
+    <button id="tabSettings" type="button" class="tab">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7h9M18 7h1M5 12h2M11 12h8M5 17h7M16 17h3"/><circle cx="16" cy="7" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="14" cy="17" r="2"/></svg>
+      설정
+    </button>
+    <button id="scanBtn" type="button" class="scan-btn">
+      <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg>
+      책 찍기
+    </button>
+  </nav>
+</div>
+
+<!-- 3. 찍기 화면: 카메라 영상 위에 네모, 방금 찍은 책, 지금까지 권수 -->
 <section id="scan" class="screen scan" hidden>
   <video id="video" playsinline muted autoplay></video>
 
   <header class="scan-head">
-    <button id="closeBtn" type="button" class="icon-btn" aria-label="닫기">
+    <button id="scanClose" type="button" class="icon-btn" aria-label="닫기">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
-    <div class="head-right">
-      <button id="cameraBtn" type="button" class="chip-btn" hidden>카메라 바꾸기</button>
-      <!-- 확대 1배와 2배를 오간다. 확대를 조절할 수 있는 폰에서만 보인다 -->
-      <button id="zoomBtn" type="button" class="chip-btn" aria-label="확대" hidden>1배</button>
-      <button id="torchBtn" type="button" class="icon-btn" aria-label="손전등" aria-pressed="false" hidden>
-        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1.5 6h-5zM9.5 9h5v10a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2zM12 13v2"/></svg>
-      </button>
-      <!-- 소리 켜고 끄기. 켜짐 그림과 꺼짐 그림 중 하나만 보인다 -->
-      <button id="soundBtn" type="button" class="icon-btn" aria-label="찍힐 때 소리" aria-pressed="true">
-        <svg class="on" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
-        <svg class="off" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
-      </button>
+    <h1 class="sr-only">책 찍기</h1>
+    <!-- 분류 고르기. 목록에 있는 책은 찍으면 알아서 맞는 분류로 바뀐다 -->
+    <div id="segs" class="segs" role="group" aria-label="분류">
+      <button type="button" data-seg="ko" aria-pressed="true">한글책</button>
+      <button type="button" data-seg="en" aria-pressed="false">영어책</button>
+      <button type="button" data-seg="listen" aria-pressed="false">집중듣기</button>
     </div>
+    <!-- 손전등은 지원하는 폰에서만 보인다. 안 보일 때는 같은 크기의 빈칸이 자리를 지킨다 -->
+    <button id="torchBtn" type="button" class="icon-btn" aria-label="손전등" aria-pressed="false" hidden>
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1.5 6h-5zM9.5 9h5v10a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2zM12 13v2"/></svg>
+    </button>
+    <span id="torchSpace" class="icon-space" aria-hidden="true"></span>
   </header>
 
   <div class="finder-wrap">
+    <!-- 오늘이 아닌 날에 넣는 중이면 그 날짜를 알려 준다 -->
+    <p id="scanDay" class="scan-day" hidden></p>
     <!-- 바코드를 비추는 네모. 네 귀퉁이 꺾쇠와 빨간 줄이 들어 있다 -->
     <div id="finder" class="finder">
       <span class="corner tl"></span><span class="corner tr"></span>
@@ -84,50 +161,86 @@
         <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
       </span>
     </div>
-    <p id="hint" class="hint" role="status">바코드를 네모 안에 비추면 알아서 찍혀요</p>
-  </div>
-
-  <!-- 방금 찍은 책 번호 -->
-  <div id="toast" class="toast" hidden>
-    <div class="toast-main">
-      <span id="toastCode" class="toast-code"></span>
-      <span id="toastSub" class="toast-sub"></span>
+    <p id="hint" class="hint" role="status"></p>
+    <!-- 확대 1배와 2배를 오간다. 확대를 조절할 수 있는 폰에서만 보인다 -->
+    <button id="zoomBtn" type="button" class="chip-btn" hidden>1배</button>
+    <!-- 카메라를 못 켰을 때 이유를 보여 준다 -->
+    <div id="scanError" class="scan-error" role="alert" hidden>
+      <p id="scanErrorText"></p>
+      <button id="scanRetry" type="button" class="small-btn light">다시 켜기</button>
     </div>
-    <span id="toastNth" class="toast-nth"></span>
   </div>
 
-  <!-- 아래 받침: 지금까지 권수, 책탑, 기록 보기 -->
+  <!-- 방금 찍은 책 -->
+  <div id="lastCard" class="last-card" hidden></div>
+
+  <!-- 아래 받침: 지금까지 권수, 책탑, 다 찍었어요 -->
   <footer class="tray">
     <div class="tray-count">
       <span class="tray-label">지금까지</span>
-      <span class="tray-num"><b id="count">0</b>권</span>
+      <span class="tray-num"><b id="scanCount">0</b>권</span>
     </div>
-    <div class="tower" aria-hidden="true">
-      <div id="spines" class="spines"></div>
+    <div class="tower small" aria-hidden="true">
+      <div id="scanSpines" class="spines"></div>
       <div class="floor"></div>
     </div>
-    <button id="sheetBtn" type="button" class="tray-btn">기록 보기</button>
+    <button id="doneBtn" type="button" class="tray-btn">다 찍었어요</button>
   </footer>
 </section>
 
-<!-- 3. 기록 화면: 시험 결과 요약, 찍은 번호 목록, 결과 복사 -->
-<section id="sheet" class="sheet" hidden>
+<!-- 4. 아래에서 올라오는 창들 -->
+<div id="sheetBack" class="sheet-back" hidden></div>
+
+<!-- 4-1. 새로 만난 책의 단계 고르기 (다 찍은 뒤에 뜬다) -->
+<section id="reviewSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="reviewTitle" hidden>
   <header class="sheet-head">
-    <h2>찍은 기록</h2>
-    <button id="sheetClose" type="button" class="icon-btn dark" aria-label="닫기">
+    <h2 id="reviewTitle"></h2>
+    <button type="button" class="icon-btn dark" data-close aria-label="닫기">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
   </header>
-  <dl id="summary" class="summary"></dl>
-  <p class="fine dark">번호가 책에 적힌 숫자와 다르면 그 줄을 눌러 틀림으로 표시해 주세요.</p>
-  <ol id="list" class="list"></ol>
+  <p class="sheet-lead">목록에 없던 책이에요. 단계를 골라 두면 다음부터는 찍자마자 떠요. 모르면 그대로 두어도 기록은 남아요.</p>
+  <div id="reviewList" class="editor-list"></div>
   <div class="sheet-actions">
-    <button id="copyBtn" type="button" class="primary dark">결과 복사</button>
-    <button id="resetBtn" type="button" class="ghost">처음부터 다시</button>
+    <button type="button" class="primary" data-close>다 됐어요</button>
   </div>
-  <p id="copyMsg" class="fine dark" role="status"></p>
 </section>
 
-<script type="module" src="js/app.js"></script>
+<!-- 4-2. 책 한 권 고치기 (오늘 화면에서 책을 누르면 뜬다) -->
+<section id="bookSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="bookSheetTitle" hidden>
+  <header class="sheet-head">
+    <h2 id="bookSheetTitle">책 정보</h2>
+    <button type="button" class="icon-btn dark" data-close aria-label="닫기">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div id="bookEditor" class="editor-list"></div>
+  <div class="sheet-actions">
+    <button type="button" class="primary" data-close>다 됐어요</button>
+  </div>
+</section>
+
+<!-- 4-3. 설정 -->
+<section id="settingsSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle" hidden>
+  <header class="sheet-head">
+    <h2 id="settingsTitle">설정</h2>
+    <button type="button" class="icon-btn dark" data-close aria-label="닫기">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <div id="settingsBody" class="settings"></div>
+  <!-- 책 목록 파일을 고르는 칸 (버튼을 누르면 대신 열린다) -->
+  <input id="catalogFile" type="file" accept=".json,application/json" hidden>
+</section>
+
+<!-- 5. 아래에 잠깐 뜨는 알림 (되돌리기 버튼이 붙을 수 있다) -->
+<div id="snack" class="snack" role="status" hidden>
+  <span id="snackText"></span>
+  <button id="snackAction" type="button" hidden></button>
+</div>
+
+<!-- Supabase와 말하는 프로그램(공식 라이브러리)을 먼저 부르고, 그다음 어플을 시작한다 -->
+<script src="vendor/supabase/supabase.js"></script>
+<script type="module" src="js/main.js"></script>
 </body>
 </html>

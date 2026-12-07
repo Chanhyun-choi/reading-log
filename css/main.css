@@ -35,6 +35,8 @@ html, body {
   -webkit-text-size-adjust: 100%;
   /* 화면을 당겨서 새로고침되거나 튕기는 것을 막는다 */
   overscroll-behavior: none;
+  /* 한글은 낱말 중간에서 줄이 바뀌지 않게 한다 (띄어쓰기에서만 줄을 바꾼다) */
+  word-break: keep-all;
 }
 
 button, input {

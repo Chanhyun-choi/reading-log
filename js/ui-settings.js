@@ -1,10 +1,10 @@
-// 설정 창: 계정, 동기화 상태, 책 목록 올리기, 하루 목표 시간, 소리
+// 설정 창: 계정, 동기화 상태, 책 목록 올리기, 하루 목표 시간, 기록 내보내기, 소리
 
 import * as store from './store.js';
 import { el, esc } from './dom.js';
 import { openSheet, closeSheet, snack } from './sheets.js';
 import { isSoundOn, setSoundOn, unlockSound } from './sound.js';
-import { formatClock } from './dates.js';
+import { formatClock, today } from './dates.js';
 import { CATEGORIES } from './config.js';
 
 let hooks = {};              // 바깥(main.js)에서 넘겨준 것들: sync, signOut
@@ -33,6 +33,8 @@ export function initSettings(given) {
     } else if (act === 'goal') {
       const goals = store.getGoals();
       store.setGoal(button.dataset.cat, goals[button.dataset.cat] + Number(button.dataset.delta));
+    } else if (act === 'export') {
+      exportFile();
     } else if (act === 'sound') {
       const on = !isSoundOn();
       setSoundOn(on);
@@ -99,6 +101,41 @@ function syncText() {
   return { text: status.at ? '모두 올라갔어요. 마지막 확인 ' + formatClock(status.at) : '모두 올라갔어요', bad: false };
 }
 
+// 지금까지의 기록을 표 파일(CSV)로 만들어 내려받게 한다 (엑셀, Numbers에서 열린다)
+function exportFile() {
+  const rows = store.exportRows();
+  if (!rows.length) {
+    snack('내보낼 기록이 아직 없어요');
+    return;
+  }
+  const head = ['날짜', '종류', '분류', '제목', '단계', '지은이', '출판사', '바코드 번호', '읽은 횟수', '시간(분)'];
+  // 칸 하나를 파일에 적는 모양으로 바꾼다
+  const cell = (value) => {
+    let text = String(value === null || value === undefined ? '' : value);
+    // 표 프로그램이 계산식으로 잘못 읽지 않도록, 기호로 시작하는 글 앞에는 작은따옴표를 붙인다
+    if (/^[=+\-@]/.test(text)) text = "'" + text;
+    // 쉼표, 따옴표, 줄바꿈이 들어 있으면 따옴표로 감싼다
+    return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+  };
+  const lines = [head].concat(rows.map((r) => [
+    r.day, r.kind, r.category, r.title, r.level, r.author, r.publisher,
+    // 13자리 숫자는 표 프로그램이 큰 수로 바꿔 버리므로 앞에 글자를 붙여 글로 남긴다
+    r.isbn ? 'ISBN ' + r.isbn : '',
+    r.count, r.minutes,
+  ]));
+  // 엑셀이 한글을 제대로 읽도록 맨 앞에 표시(BOM)를 붙인다
+  const text = '\uFEFF' + lines.map((line) => line.map(cell).join(',')).join('\r\n') + '\r\n';
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = '책탑-기록-' + today() + '.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+  snack('기록 ' + rows.length.toLocaleString('ko-KR') + '줄을 파일로 만들었어요');
+}
+
 // 책 목록 상태를 한 문장으로
 function catalogText() {
   const kinds = store.catalog.kinds;
@@ -161,6 +198,14 @@ function render() {
 
     '<div class="group">' +
       '<h3>하루 목표 시간</h3>' + goalLines +
+    '</div>' +
+
+    '<div class="group">' +
+      '<h3>기록 내보내기</h3>' +
+      '<div class="setting">' +
+        '<div class="setting-text"><span>지금까지의 기록을 표 파일로 받아요. 엑셀이나 Numbers에서 열려요.</span></div>' +
+        '<button type="button" class="small-btn line" data-act="export">파일로 받기</button>' +
+      '</div>' +
     '</div>' +
 
     '<div class="group">' +

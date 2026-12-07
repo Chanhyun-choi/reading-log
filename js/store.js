@@ -460,6 +460,40 @@ export function rangeStats(from, to) {
   return { total, cats, levels };
 }
 
+// 내보내기용 줄들: 책은 날짜, 분류, 책별로 묶어 횟수를 세고, 시간은 날짜와 분류별로 한 줄씩 만든다
+export function exportRows() {
+  const names = Object.fromEntries(CATEGORIES.map((c) => [c.key, c.name]));
+  const order = Object.fromEntries(CATEGORIES.map((c, i) => [c.name, i]));
+  const groups = new Map();
+  for (const read of state.reads.values()) {
+    if (read.deleted) continue;
+    const book = state.books.get(read.book_key) || {};
+    const category = isListen(read) ? 'listen' : (book.category || (read.category === 'en' ? 'en' : 'ko'));
+    const id = read.day + '|' + category + '|' + read.book_key;
+    let row = groups.get(id);
+    if (!row) {
+      row = {
+        day: read.day, kind: '책', category: names[category], title: book.title || '', level: book.level || '',
+        author: book.author || '', publisher: book.publisher || '', isbn: book.isbn || '', count: 0, minutes: '',
+      };
+      groups.set(id, row);
+    }
+    row.count += 1;
+  }
+  const rows = [...groups.values()];
+  for (const time of state.times.values()) {
+    if (!(time.minutes > 0) || !names[time.category]) continue;
+    rows.push({ day: time.day, kind: '시간', category: names[time.category], title: '', level: '', author: '', publisher: '', isbn: '', count: '', minutes: time.minutes });
+  }
+  // 날짜순, 같은 날은 책 다음에 시간, 그 안에서는 분류순
+  rows.sort((a, b) => (
+    a.day !== b.day ? (a.day < b.day ? -1 : 1)
+      : a.kind !== b.kind ? (a.kind === '책' ? -1 : 1)
+        : order[a.category] - order[b.category]
+  ));
+  return rows;
+}
+
 // ───────── 동기화가 쓰는 부분 ─────────
 
 const TABLE_MAPS = { books: 'books', reads: 'reads', day_times: 'times' };

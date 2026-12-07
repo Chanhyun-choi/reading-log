@@ -174,6 +174,17 @@ export class BarcodeScanner {
     };
   }
 
+  // 확대 배율 바꾸기 (기기가 지원할 때만 된다). 됐으면 true
+  async setZoom(value) {
+    if (!this.track) return false;
+    try {
+      await this.track.applyConstraints({ advanced: [{ zoom: value }] });
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
   // 손전등 켜고 끄기 (기기가 지원할 때만 된다)
   async setTorch(on) {
     if (!this.track) return false;

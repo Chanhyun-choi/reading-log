@@ -305,7 +305,7 @@ function summarize() {
   const average = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
   const fastest = gaps.length ? Math.min(...gaps) : 0;
   const cam = scanner.info();
-  return [
+  const rows = [
     ['여는 방식', modeText],
     ['찍은 권수', n + '권' + (wrong ? ' (틀림 ' + wrong + ')' : '')],
     ['평균 간격', gaps.length ? average.toFixed(1) + '초' : '두 권부터 나와요'],
@@ -315,6 +315,9 @@ function summarize() {
     ['해석 속도', '1초에 ' + state.speed.toFixed(0) + '장'],
     ['책 아닌 바코드', state.notBook + '번'],
   ];
+  // 해석하다 오류가 난 적이 있으면 원인을 찾을 수 있게 같이 적는다
+  if (scanner.lastError) rows.push(['해석 오류', scanner.lastError]);
+  return rows;
 }
 
 function renderSheet() {

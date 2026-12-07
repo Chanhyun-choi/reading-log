@@ -80,6 +80,7 @@ export class BarcodeScanner {
     this.frameId = 0;
     this.decodeTimes = [];   // 해석 속도를 재려고 최근 해석 시각을 모아 둔다
     this.workerError = '';
+    this.lastError = '';     // 사진 해석 중에 난 마지막 오류 (시험 결과에 같이 적는다)
 
     // 해석 일꾼을 띄우고, 준비가 끝나면 알려 주는 약속을 만들어 둔다
     this.worker = new Worker(new URL('./scan-worker.js', import.meta.url));
@@ -247,6 +248,7 @@ export class BarcodeScanner {
     if (!this.running) return;
     const now = performance.now();
     this.decodeTimes.push(now);
+    if (msg.error) this.lastError = msg.error;
 
     const raw = msg.codes[0] || '';
     const isBook = raw !== '' && isBookBarcode(raw);

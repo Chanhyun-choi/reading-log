@@ -119,6 +119,8 @@ export class Sync {
     if (ok) {
       // 책 목록과 책 정보 채우기는 기록 동기화가 끝난 뒤에 따로 한다 (실패해도 기록에는 영향이 없다)
       if (force || Date.now() - this.catalogCheckedAt > CATALOG_EVERY_MS) await this.refreshCatalog();
+      // '지금 맞추기'를 눌렀으면 쉬는 시간을 기다리지 않고 책 조회도 바로 다시 해 본다
+      if (force) this.lookupRestUntil = 0;
       this.lookupPending();
     }
     if (this.again) {

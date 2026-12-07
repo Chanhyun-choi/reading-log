@@ -9,6 +9,8 @@ import { initToday, getDay, setDay, setNotes } from './ui-today.js';
 import { initScan, openScan } from './ui-scan.js';
 import { initEditors, openReview, openBook } from './ui-editor.js';
 import { initSettings, openSettings } from './ui-settings.js';
+import { initCalendar, showCalendar, hideCalendar } from './ui-calendar.js';
+import { initStats, showStats, hideStats } from './ui-stats.js';
 import { inApp, outName, openOutside, copyText } from './env.js';
 import { today } from './dates.js';
 
@@ -17,6 +19,11 @@ const sync = new Sync(remote, explainError);
 // 화면 셋(여는 중, 로그인, 어플) 가운데 하나만 보여 준다
 function show(name) {
   for (const id of ['boot', 'login', 'app']) el(id).hidden = id !== name;
+  if (name !== 'boot') {
+    // 잘 떴다고 알려 둔다 (index.html의 '안 뜰 때 스스로 고치기'가 이 표시를 본다)
+    window.__booted = true;
+    try { sessionStorage.removeItem('boot.retry'); } catch (err) { /* 못 지워도 괜찮다 */ }
+  }
 }
 
 // ───────── 로그인 ─────────
@@ -85,9 +92,34 @@ async function signOut() {
 
 // ───────── 어플 화면 ─────────
 
+// 아래 막대의 탭 셋(오늘, 달력, 통계) 가운데 하나만 보여 준다
+const TABS = { today: 'tabToday', calendar: 'tabCalendar', stats: 'tabStats' };
+let tab = 'today';
+
+function showTab(name) {
+  tab = name;
+  for (const [id, button] of Object.entries(TABS)) {
+    el(id).hidden = id !== name;
+    if (id === name) el(button).setAttribute('aria-current', 'page');
+    else el(button).removeAttribute('aria-current');
+  }
+  // 아래 막대의 바탕색을 화면에 맞추려고 지금 탭을 적어 둔다
+  el('app').dataset.tab = name;
+  // 보이는 화면만 다시 그리게 한다
+  if (name === 'calendar') showCalendar(); else hideCalendar();
+  if (name === 'stats') showStats(); else hideStats();
+}
+
+// 오늘 화면으로 가서 그 날을 보여 준다
+function showDay(day) {
+  setDay(day);
+  showTab('today');
+  el('today').scrollTop = 0;
+}
+
 function enterApp() {
   show('app');
-  setDay(today());
+  showDay(today());
   sync.start();
   sync.run(true);
 }
@@ -100,11 +132,11 @@ function updateNotes() {
   if (status.state === 'offline' && waiting) {
     notes.push('인터넷이 끊겨서 기록 ' + waiting + '개를 이 폰에만 저장했어요. 연결되면 알아서 올라가요.');
   } else if (status.state === 'error') {
-    notes.push('기록을 올리지 못했어요. 설정에서 이유를 볼 수 있어요.');
+    notes.push('기록을 올리지 못했어요. 여기를 누르면 설정에서 이유를 볼 수 있어요.');
   }
   // 책 목록이 없으면 찍어도 제목이 바로 안 뜨므로 알려 준다 (목록을 확인해 본 뒤에만)
   if (sync.catalogCheckedAt && !store.catalog.count) {
-    notes.push('책 목록이 아직 없어요. 설정에서 목록 파일을 올리면 찍을 때 제목과 단계가 바로 떠요.');
+    notes.push('책 목록이 아직 없어요. 여기를 눌러 설정에서 목록 파일을 올리면 찍을 때 제목과 단계가 바로 떠요.');
   }
   setNotes(notes);
 }
@@ -134,13 +166,22 @@ async function boot() {
   initScan({ sync, onClose: onScanClosed });
   initEditors();
   initSettings({ sync, signOut, explain: explainError });
+  // 달력에서 '이 날에 책 더하기'를 누르면 그날로 찍고, '시간 고치기'를 누르면 그날의 오늘 화면으로 간다
+  initCalendar({ openBook, snack, scan: (day) => openScan(day), showDay });
+  initStats({ openSettings });
 
-  el('scanBtn').addEventListener('click', () => openScan(getDay()));
-  el('tabSettings').addEventListener('click', openSettings);
-  el('tabToday').addEventListener('click', () => {
-    setDay(today());
-    el('today').scrollTop = 0;
+  // 아래 막대
+  el('tabToday').addEventListener('click', () => showDay(today()));
+  el('tabCalendar').addEventListener('click', () => showTab('calendar'));
+  el('tabStats').addEventListener('click', () => showTab('stats'));
+  // '책 찍기': 오늘 화면에서는 보고 있는 날에, 다른 화면에서는 오늘에 넣는다.
+  // 다 찍고 나면 방금 넣은 책이 보이도록 오늘 화면을 띄워 둔다.
+  el('scanBtn').addEventListener('click', () => {
+    if (tab !== 'today') showDay(today());
+    openScan(getDay());
   });
+  // 날짜 아래의 안내(인터넷 끊김, 목록 없음)를 누르면 설정이 열린다
+  el('syncNote').addEventListener('click', openSettings);
 
   sync.onStatus(updateNotes);
   store.subscribe(updateNotes);

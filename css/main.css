@@ -1,5 +1,5 @@
 /* 책탑(독서기록 어플)의 모양
-   순서: 색과 글꼴 → 공통 → 로그인 → 오늘 화면 → 아래 막대 → 찍기 화면 → 아래에서 올라오는 창 → 알림 */
+   순서: 색과 글꼴 → 공통 → 로그인 → 오늘 화면 → 달력 화면 → 통계 화면 → 아래 막대 → 찍기 화면 → 아래에서 올라오는 창 → 알림 */
 
 /* 자주 쓰는 색과 글꼴을 이름으로 정해 둔다 */
 :root {
@@ -175,7 +175,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
 .icon-space { width: 44px; height: 44px; flex: none; }
 
 /* ───────── 0. 여는 중 ───────── */
-.boot { align-items: center; justify-content: center; background: var(--paper); }
+.boot { align-items: center; justify-content: center; gap: 18px; padding: 24px; background: var(--paper); }
+/* 어플이 뜨지 못했을 때의 안내 */
+.boot-msg { margin: 6px 0 0; max-width: 22em; font-size: 15px; line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
 
 .logo-tower { display: flex; flex-direction: column; gap: 3px; width: 140px; }
 .logo-tower .spine {
@@ -236,13 +238,14 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
 /* ───────── 2. 오늘 화면 ───────── */
 .app { background: var(--paper); }
 
-.today {
+/* 오늘, 달력, 통계 화면의 공통 틀: 아래 막대 위의 자리를 차지하고, 길면 위아래로 밀어서 본다 */
+.view {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
-  padding-bottom: 12px;
 }
+.today { padding-bottom: 12px; }
 
 .day-head {
   display: flex;
@@ -277,13 +280,17 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
 .day-note.back { color: var(--ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 .sync-note {
+  display: block;
+  width: calc(100% - 32px);
   margin: 10px 16px 0;
   padding: 10px 14px;
+  border: 0;
   border-radius: 14px;
   background: #FFF1CC;
   color: #4F3B00;
   font-size: 14px;
   line-height: 1.5;
+  text-align: left;
 }
 
 /* 그날 권수와 책탑 */
@@ -386,6 +393,194 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
 .stepper .dec { color: var(--ink-soft); }
 .stepper b { min-width: 22px; text-align: center; font-family: var(--serif); font-size: 19px; font-weight: 700; }
 
+/* 여러 분류의 책을 한 목록에 섞어 보여 줄 때 붙이는 분류 색 점 */
+.row-dot { width: 8px; height: 8px; flex: none; border-radius: 3px; }
+
+/* ───────── 2-2. 달력 화면 ───────── */
+/* 흰 판(그날의 기록)이 화면 맨 아래까지 닿도록 세로로 늘어놓는다 */
+.calendar { display: flex; flex-direction: column; }
+.calendar > * { flex: none; }
+.month-name { margin: 0; font-family: var(--serif); font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+
+.cal { display: flex; flex-direction: column; gap: 6px; padding: 4px 16px 0; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-week { font-size: 12px; color: var(--ink-soft); text-align: center; line-height: 24px; }
+
+/* 날짜 칸: 위에 날짜, 아래에 그날 읽은 권수 */
+.cal-cell {
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.cal-num {
+  width: 22px;
+  height: 22px;
+  border-radius: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+}
+.cal-count { font-size: 11px; font-weight: 700; line-height: 1; min-height: 11px; }
+/* 기록이 없는 날은 날짜를 옅게, 아직 오지 않은 날은 더 옅게 */
+.cal-cell.t0 .cal-num { color: var(--ink-soft); }
+.cal-cell:disabled .cal-num { color: #9AA3B5; }
+/* 많이 읽은 날일수록 진한 파랑 (한 가지 색의 옅고 진함) */
+.t1 { background: #CCE3FD; }
+.t2 { background: #9DC8F7; }
+.t3 { background: #6AABF1; }
+.t4 { background: #338CED; }
+/* 오늘은 날짜에 남색 동그라미, 고른 날은 칸에 남색 테두리 */
+.cal-cell.now .cal-num { background: var(--ink); color: #FFFFFF; }
+.cal-cell.picked { box-shadow: inset 0 0 0 2.5px var(--ink); }
+
+.cal-legend { display: flex; align-items: center; justify-content: flex-end; gap: 6px; height: 34px; font-size: 12px; color: var(--ink-soft); }
+.cal-ramp { display: flex; gap: 2px; }
+.cal-ramp i { display: block; width: 18px; height: 10px; border-radius: 3px; }
+
+/* 고른 날의 기록이 담기는 흰 판 */
+.panel {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 16px 12px;
+  border-radius: 28px 28px 0 0;
+  background: var(--card);
+}
+.panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 4px; }
+.panel-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 700; }
+.panel-head span { font-size: 15px; font-weight: 700; }
+.panel-times { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+.panel-empty { margin: 0; padding: 14px 0 18px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+
+/* 밑줄 그은 글자 버튼 */
+.text-link {
+  flex: none;
+  min-height: 44px;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 테두리만 있는 버튼 */
+.outline-btn {
+  height: 48px;
+  margin-top: 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.outline-btn:active { background: var(--paper); }
+
+/* ───────── 2-3. 통계 화면 ───────── */
+.stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 14px) 12px 8px 20px;
+}
+.stats-head h1 { margin: 0; font-family: var(--serif); font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.stats-body { display: flex; flex-direction: column; gap: 14px; padding: 0 16px 16px; }
+
+/* 기간 버튼 다섯 개: 고른 것만 남색 */
+.periods { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.periods button {
+  height: 66px;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.periods span { font-size: 12px; color: var(--ink-soft); }
+.periods b { font-family: var(--serif); font-size: 19px; font-weight: 700; line-height: 1; }
+.periods button[aria-pressed="true"] { background: var(--ink); color: #FFFFFF; }
+.periods button[aria-pressed="true"] span { color: #C9D0E0; }
+
+.card { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 22px; background: var(--card); }
+.card h2 { margin: 0; font-size: 16px; font-weight: 700; }
+.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.card-head span { font-size: 13px; color: var(--ink-soft); text-align: right; }
+.card-empty { margin: 0; font-size: 14px; line-height: 1.6; color: var(--ink-soft); }
+.level-stats { display: flex; flex-direction: column; gap: 14px; }
+
+/* 권수 그림: 칸마다 읽은 만큼 책등을 아래부터 쌓는다 (책탑과 같은 방식) */
+.chart-wrap { display: flex; flex-direction: column; gap: 4px; }
+.chart {
+  display: flex;
+  align-items: flex-end;
+  height: 104px;
+  border-bottom: 1px solid #E1E4DC;
+  /* 좌우로 문질러 숫자를 보는 동안에도 화면은 위아래로 밀 수 있게 한다 */
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.chart .col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0 1.5px 2px; }
+/* 칸 위의 숫자. 칸보다 넓어도 잘리지 않고 가운데에 놓인다 */
+.chart .col b { display: flex; justify-content: center; width: 0; margin-bottom: 4px; font-size: 11px; font-weight: 700; line-height: 1; white-space: nowrap; }
+.chart .stack { width: 100%; max-width: 30px; display: flex; flex-direction: column-reverse; gap: 2px; }
+.chart .stack i { display: block; border-radius: 1.5px; }
+.chart .stack i.ko { background: var(--ko); }
+.chart .stack i.en { background: var(--en); }
+.chart .stack i.listen { background: var(--listen); }
+/* 권수가 많아 한 권씩 못 그릴 때의 통짜 막대: 맨 위만 둥글게 */
+.chart .stack.solid i { border-radius: 0; }
+.chart .stack.solid i:last-child { border-radius: 3px 3px 0 0; }
+/* 손가락으로 짚은 칸만 또렷하게 */
+.chart.has-tap .col:not(.tapped) .stack { opacity: 0.35; }
+
+.chart-axis { display: flex; height: 16px; font-size: 11px; line-height: 16px; color: var(--ink-soft); }
+.chart-axis span { flex: 1 1 0; min-width: 0; display: flex; justify-content: center; }
+.chart-axis em { font-style: normal; white-space: nowrap; }
+.chart-axis .current { color: var(--ink); font-weight: 700; }
+
+/* 분류별 권수와 시간 */
+.cat-stats { display: flex; flex-direction: column; gap: 14px; }
+.cat-stat { display: flex; flex-direction: column; gap: 7px; }
+.cat-stat-head { display: flex; align-items: baseline; gap: 8px; }
+.cat-stat-head i { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.cat-stat-head b { font-size: 15px; font-weight: 600; white-space: nowrap; }
+.cat-stat-head span { flex: 1; min-width: 0; font-size: 13px; color: var(--ink-soft); }
+.cat-stat-head strong { font-family: var(--serif); font-size: 17px; font-weight: 700; white-space: nowrap; }
+
+/* 단계별 권수: 띠 하나를 단계별 권수만큼 나눈다 */
+.level-bar { display: flex; gap: 2px; height: 18px; }
+.level-bar i { display: block; min-width: 3px; }
+.level-bar i:first-child { border-radius: 4px 0 0 4px; }
+.level-bar i:last-child { border-radius: 0 4px 4px 0; }
+.level-bar i:only-child { border-radius: 4px; }
+.level-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--ink-soft); }
+.level-legend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.level-legend i { width: 10px; height: 10px; border-radius: 3px; }
+.level-legend b { color: var(--ink); font-weight: 700; }
+
 /* ───────── 아래 막대 ───────── */
 .bar {
   flex: none;
@@ -412,6 +607,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
   font-weight: 600;
 }
 .tab[aria-current="page"] { background: var(--tab); color: var(--ink); font-weight: 700; }
+/* 달력 화면에서는 흰 판이 아래 막대까지 이어져 보이게 한다 */
+.app[data-tab="calendar"] .bar { background: var(--card); }
+.app[data-tab="calendar"] .tab[aria-current="page"] { background: var(--line); }
 .scan-btn {
   flex: 1;
   height: 58px;
@@ -427,6 +625,12 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
   font-weight: 700;
 }
 .scan-btn:active { transform: scale(0.98); }
+/* 폭이 좁은 폰에서는 탭을 조금 좁혀서 '책 찍기' 버튼 자리를 남긴다 */
+@media (max-width: 359px) {
+  .bar { gap: 4px; padding-left: 10px; padding-right: 10px; }
+  .tab { width: 52px; }
+  .scan-btn { gap: 6px; font-size: 16px; }
+}
 
 /* ───────── 3. 찍기 화면 ───────── */
 .scan { background: var(--night); color: #FFFFFF; z-index: 5; }

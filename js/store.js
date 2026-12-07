@@ -288,7 +288,7 @@ export function recordScan(isbn, { segment, unknownCategory, day }) {
     } else {
       // 목록에 없는 책: 일단 번호만으로 등록해 두고, 제목과 표지는 조회해서 채운다
       book = saveBook({
-        key: isbn, isbn, title: '', level: '', category: unknownCategory, series: '',
+        key: isbn, isbn, title: '', level: '', category: unknownCategory === 'en' ? 'en' : 'ko', series: '',
         author: '', publisher: '', cover: '', source: 'unknown', fetched_at: null,
         extra: {}, deleted: false, updated_at: null,
       });
@@ -392,6 +392,72 @@ export function dayView(day) {
   });
 
   return { day, total: order.length, order, cats };
+}
+
+// 날짜별 읽은 횟수 (달력의 칸 색, 통계의 기간별 권수에 쓴다). 돌려주는 값: Map(날짜 → 횟수)
+export function dayCounts() {
+  const counts = new Map();
+  for (const read of state.reads.values()) {
+    if (read.deleted) continue;
+    counts.set(read.day, (counts.get(read.day) || 0) + 1);
+  }
+  return counts;
+}
+
+// 날짜별 분류별 권수: 날짜 → { ko, en, listen, total } (통계 그림에서 분류 색으로 쌓을 때 쓴다)
+export function dayMix() {
+  const mix = new Map();
+  for (const read of state.reads.values()) {
+    if (read.deleted) continue;
+    let row = mix.get(read.day);
+    if (!row) {
+      row = { ko: 0, en: 0, listen: 0, total: 0 };
+      mix.set(read.day, row);
+    }
+    const book = state.books.get(read.book_key);
+    // 오늘 화면과 같은 기준: 집중듣기가 아니면 책에 적힌 분류를 따른다
+    const category = isListen(read) ? 'listen' : ((book && book.category) || (read.category === 'en' ? 'en' : 'ko'));
+    row[category] += 1;
+    row.total += 1;
+  }
+  return mix;
+}
+
+// 기록이 있는 가장 이른 날 (없으면 빈 글자)
+export function firstDay() {
+  let first = '';
+  for (const read of state.reads.values()) {
+    if (!read.deleted && (!first || read.day < first)) first = read.day;
+  }
+  for (const row of state.times.values()) {
+    if (row.minutes > 0 && (!first || row.day < first)) first = row.day;
+  }
+  return first;
+}
+
+// 기간 통계: from부터 to까지(두 날 모두 포함)의 분류별 권수와 시간, 단계별 권수
+export function rangeStats(from, to) {
+  const cats = {};
+  for (const c of CATEGORIES) cats[c.key] = { count: 0, minutes: 0 };
+  const levels = { ko: new Map(), en: new Map() };   // 단계 → 권수 (집중듣기는 책의 분류 쪽에 센다)
+  let total = 0;
+
+  for (const read of state.reads.values()) {
+    if (read.deleted || read.day < from || read.day > to) continue;
+    const book = state.books.get(read.book_key);
+    const bookCat = (book && book.category) || (read.category === 'en' ? 'en' : 'ko');
+    const category = isListen(read) ? 'listen' : bookCat;
+    cats[category].count += 1;
+    total += 1;
+    const level = (book && book.level) || '';
+    const map = levels[bookCat] || levels.ko;
+    map.set(level, (map.get(level) || 0) + 1);
+  }
+  for (const row of state.times.values()) {
+    if (row.day < from || row.day > to || !cats[row.category]) continue;
+    cats[row.category].minutes += row.minutes;
+  }
+  return { total, cats, levels };
 }
 
 // ───────── 동기화가 쓰는 부분 ─────────

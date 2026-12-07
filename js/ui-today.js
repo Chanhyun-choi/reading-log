@@ -1,7 +1,8 @@
 // 오늘 화면: 날짜, 그날 권수와 책탑, 분류별 카드(시간, 책 줄)
 
 import * as store from './store.js';
-import { el, esc, coverHtml, levelHtml, spinesHtml, bookTitle } from './dom.js';
+import { el, esc, spinesHtml } from './dom.js';
+import { rowHtml, handleRowClick } from './rows.js';
 import { today, shiftDay, formatDay, relativeDay } from './dates.js';
 import { CATEGORIES } from './config.js';
 
@@ -44,16 +45,11 @@ export function initToday(given) {
   el('cats').addEventListener('click', (event) => {
     const button = event.target.closest('button[data-act]');
     if (!button) return;
-    const { act, cat, key } = button.dataset;
-    if (act === 'time') {
-      store.addMinutes(day, cat, Number(button.dataset.delta));
-    } else if (act === 'inc') {
-      store.addRead(key, cat === 'listen' ? 'listen' : (store.getBook(key) || {}).category || cat, day);
-    } else if (act === 'dec') {
-      decrease(key, cat);
-    } else if (act === 'open') {
-      hooks.openBook(key);
+    if (button.dataset.act === 'time') {
+      store.addMinutes(day, button.dataset.cat, Number(button.dataset.delta));
+      return;
     }
+    handleRowClick(event, () => day, hooks);
   });
 
   // 값이 바뀌면 다시 그린다
@@ -65,16 +61,6 @@ export function initToday(given) {
   });
 
   render();
-}
-
-// 횟수를 하나 줄인다. 마지막 한 번을 줄여서 줄이 사라지면 되돌릴 기회를 준다
-function decrease(key, cat) {
-  const removed = store.removeRead(key, cat, day);
-  if (!removed) return;
-  if (store.countReads(key, cat, day) > 0) return;
-  const book = store.getBook(key);
-  const name = book && book.title ? '"' + book.title + '"' : '책';
-  hooks.snack(name + ' 기록을 뺐어요', '되돌리기', () => store.restoreRead(removed.id));
 }
 
 export function render() {
@@ -139,33 +125,6 @@ function catHtml(c) {
       '</div>' +
       '<div class="rows">' + c.books.map((row) => rowHtml(row, c.key)).join('') + '</div>' +
     '</section>'
-  );
-}
-
-// 책 한 줄: 표지, 제목, 단계, 지은이, 횟수 올리고 내리기
-function rowHtml(row, cat) {
-  const book = row.book;
-  const key = esc(book.key);
-  const waiting = !book.title;
-  return (
-    '<div class="row">' +
-      '<button type="button" class="row-open" data-act="open" data-key="' + key + '" aria-label="' + esc(bookTitle(book)) + ' 정보 열기">' +
-        coverHtml(book) +
-        '<span class="row-text">' +
-          '<span class="row-title' + (waiting ? ' waiting' : '') + '">' + esc(bookTitle(book)) + '</span>' +
-          '<span class="row-sub">' + levelHtml(book) + '<span class="row-author">' + esc(book.author || '') + '</span></span>' +
-        '</span>' +
-      '</button>' +
-      '<div class="stepper">' +
-        '<button type="button" class="dec" data-act="dec" data-cat="' + cat + '" data-key="' + key + '" aria-label="한 번 줄이기">' +
-          '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>' +
-        '</button>' +
-        '<b>' + row.count + '</b>' +
-        '<button type="button" data-act="inc" data-cat="' + cat + '" data-key="' + key + '" aria-label="한 번 더 읽음">' +
-          '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>' +
-        '</button>' +
-      '</div>' +
-    '</div>'
   );
 }
 

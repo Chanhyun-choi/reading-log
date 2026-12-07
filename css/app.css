@@ -1,0 +1,442 @@
+/* 독서기록 어플의 모양 (지금은 바코드 시험판 화면만 있다) */
+
+/* 자주 쓰는 색과 글꼴을 이름으로 정해 둔다 */
+:root {
+  --night: #0D142B;      /* 찍기 화면의 어두운 바탕 */
+  --night-2: #18223F;    /* 아래 받침 */
+  --night-3: #1F2A4D;    /* 어두운 화면의 버튼 바탕 */
+  --paper: #F3F4F0;      /* 밝은 화면 바탕 */
+  --card: #FFFFFF;
+  --ink: #16203A;        /* 글자 */
+  --ink-soft: #55607A;   /* 옅은 글자 */
+  --mist: #C9D0E0;       /* 어두운 바탕 위의 옅은 글자 */
+  --line: #E1E4DC;
+  --blue: #257DE0;       /* 한글책 색 (책탑의 책등) */
+  --laser: #FF4D5E;      /* 스캔 줄 */
+  --good: #2FBF71;       /* 찍혔을 때 테두리 */
+  --sans: 'IBM Plex Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+  --serif: 'Hahmlet', 'Noto Serif KR', 'AppleMyungjo', serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--night);
+  color: #FFFFFF;
+  font-family: var(--sans);
+  -webkit-text-size-adjust: 100%;
+  /* 화면을 당겨서 새로고침되거나 튕기는 것을 막는다 */
+  overscroll-behavior: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
+
+[hidden] { display: none !important; }
+
+/* 화면 한 장: 폰 화면 전체를 차지한다 */
+.screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ───────── 1. 시작 화면 ───────── */
+.intro {
+  background: var(--paper);
+  color: var(--ink);
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 40px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  overflow-y: auto;
+}
+
+.mode {
+  display: inline-block;
+  margin: 0 0 20px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  background: #E4E7DF;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.intro h1 {
+  margin: 0 0 16px;
+  font-family: var(--serif);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.lead {
+  margin: 0 0 28px;
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.steps li {
+  counter-increment: step;
+  display: flex;
+  gap: 12px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* 순서 숫자 (실제로 차례가 있는 설명이라 숫자를 붙인다) */
+.steps li::before {
+  content: counter(step);
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 13px;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.intro-bottom {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 24px;
+}
+
+.primary {
+  height: 60px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.primary:disabled { opacity: 0.6; }
+
+.fine {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: #FBE4E6;
+  color: #8E1B28;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ───────── 2. 찍기 화면 ───────── */
+.scan { background: var(--night); }
+
+/* 카메라 영상은 화면을 꽉 채운다 */
+#video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--night);
+}
+
+.scan-head {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(env(safe-area-inset-top) + 12px) 12px 0;
+}
+
+.head-right { display: flex; align-items: center; gap: 8px; }
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(13, 20, 43, 0.6);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.icon-btn[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); }
+.icon-btn.dark { background: transparent; color: var(--ink); }
+
+.chip-btn {
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 22px;
+  background: rgba(13, 20, 43, 0.6);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.finder-wrap {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 0 16px;
+}
+
+/* 네모: 바깥을 어둡게 덮어서 네모 안만 밝게 보이게 한다 */
+.finder {
+  position: relative;
+  width: min(86vw, 340px);
+  height: min(48vw, 190px);
+  border-radius: 26px;
+  border: 2px solid transparent;
+  box-shadow: 0 0 0 200vmax rgba(13, 20, 43, 0.5);
+  transition: border-color 0.15s;
+}
+
+/* 찍힌 순간 테두리가 초록으로 잠깐 바뀐다 */
+.finder.hit { border-color: var(--good); }
+
+.corner {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  border: 0 solid #FFFFFF;
+}
+.corner.tl { left: 12px; top: 12px; border-left-width: 3px; border-top-width: 3px; border-top-left-radius: 12px; }
+.corner.tr { right: 12px; top: 12px; border-right-width: 3px; border-top-width: 3px; border-top-right-radius: 12px; }
+.corner.bl { left: 12px; bottom: 12px; border-left-width: 3px; border-bottom-width: 3px; border-bottom-left-radius: 12px; }
+.corner.br { right: 12px; bottom: 12px; border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: 12px; }
+
+/* 위아래로 움직이는 빨간 스캔 줄 */
+.laser {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: 50%;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--laser);
+  box-shadow: 0 0 12px 1px var(--laser);
+  animation: laser 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes laser { from { top: 24%; } to { top: 76%; } }
+
+/* 움직임을 줄이도록 설정한 폰에서는 줄을 멈춘다 */
+@media (prefers-reduced-motion: reduce) {
+  .laser { animation: none; }
+  .finder { transition: none; }
+}
+
+.hint {
+  position: relative;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: 14px;
+  background: rgba(13, 20, 43, 0.6);
+  font-size: 15px;
+  color: #FFFFFF;
+  text-align: center;
+}
+
+/* 방금 찍은 번호 카드 */
+.toast {
+  position: relative;
+  margin: 0 16px 14px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: var(--card);
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.toast-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+.toast-code {
+  font-family: var(--serif);
+  font-size: 23px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  /* 숫자 폭을 같게 해서 책의 숫자와 대조하기 쉽게 한다 */
+  font-variant-numeric: tabular-nums;
+}
+
+.toast-sub { font-size: 13px; color: var(--ink-soft); }
+
+.toast-nth {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 17px;
+  background: var(--ink);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* 아래 받침 */
+.tray {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  min-height: 132px;
+  padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px);
+  border-radius: 28px 28px 0 0;
+  background: var(--night-2);
+}
+
+.tray-count { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.tray-label { font-size: 13px; color: #B8C0D4; }
+.tray-num { font-family: var(--serif); font-size: 20px; font-weight: 500; }
+.tray-num b { font-size: 50px; font-weight: 700; line-height: 0.9; margin-right: 3px; }
+
+/* 책탑: 찍을 때마다 책등이 하나씩 쌓인다 */
+.tower { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.spines { width: 104px; display: flex; flex-direction: column-reverse; gap: 2px; }
+.spine { height: 8px; border-radius: 2px; background: var(--blue); }
+.floor { width: 104px; height: 2px; margin-top: 3px; border-radius: 1px; background: #FFFFFF; }
+
+.tray-btn {
+  flex: none;
+  height: 58px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 20px;
+  background: #FFFFFF;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+/* ───────── 3. 기록 화면 ───────── */
+.sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  background: var(--paper);
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 16px);
+  overflow-y: auto;
+}
+
+.sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.sheet-head h2 { margin: 0 0 0 4px; font-family: var(--serif); font-size: 24px; font-weight: 700; }
+
+/* 요약: 항목 이름과 값이 두 칸으로 나란히 */
+.summary {
+  margin: 0;
+  padding: 6px 16px;
+  border-radius: 22px;
+  background: var(--card);
+  display: grid;
+  grid-template-columns: auto 1fr;
+}
+
+.summary dt, .summary dd {
+  margin: 0;
+  padding: 11px 0;
+  border-bottom: 1px solid #ECEEE8;
+  font-size: 15px;
+}
+.summary dt { color: var(--ink-soft); padding-right: 16px; white-space: nowrap; }
+.summary dd { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.summary dt:last-of-type, .summary dd:last-of-type { border-bottom: 0; }
+
+.fine.dark { text-align: left; padding: 0 4px; }
+
+.list {
+  margin: 0;
+  padding: 0 16px;
+  list-style: none;
+  border-radius: 22px;
+  background: var(--card);
+}
+
+.list:empty { display: none; }
+
+/* 찍은 번호 한 줄. 누르면 틀림 표시가 켜지고 꺼진다 */
+.row {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid #ECEEE8;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  font-size: 15px;
+}
+
+.list li:last-child .row { border-bottom: 0; }
+
+.row-n { flex: none; width: 26px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.row-code { flex: 1; font-family: var(--serif); font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.row-gap { flex: none; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+
+.row[aria-pressed="true"] .row-code { text-decoration: line-through; color: #8E1B28; }
+.row-wrong {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #FBE4E6;
+  color: #8E1B28;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.sheet-actions { display: flex; flex-direction: column; gap: 8px; margin-top: auto; padding-top: 8px; }
+
+.ghost {
+  height: 52px;
+  border: 1.5px solid var(--ink);
+  border-radius: 18px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+}

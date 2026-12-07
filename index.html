@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 폰 화면에 꽉 차게, 노치와 홈 막대 영역까지 쓰도록 한다 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0D142B">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="책 찍기">
+<title>바코드 시험판</title>
+<!-- 홈 화면에 추가했을 때 쓰는 이름과 아이콘 -->
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-180.png">
+<!-- 글꼴: 숫자와 제목은 Hahmlet, 나머지는 IBM Plex Sans KR -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&amp;family=IBM+Plex+Sans+KR:wght@400;500;600;700&amp;display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<!-- 1. 시작 화면: 시험 방법 안내와 카메라 켜기 버튼 -->
+<main id="intro" class="screen intro">
+  <div class="intro-top">
+    <p id="modeLabel" class="mode"></p>
+    <h1>바코드 시험판</h1>
+    <p class="lead">책 10권을 쌓아 놓고 뒤표지의 바코드를 차례로 비춰 보세요. 얼마나 빨리, 정확하게 읽는지 확인하는 화면이에요.</p>
+    <ol class="steps">
+      <li>카메라 켜기를 누르고 카메라를 허용해요.</li>
+      <li>바코드를 네모 안에 비추면 소리와 함께 번호가 떠요.</li>
+      <li>다 찍으면 기록 보기에서 결과를 복사해 보내 주세요.</li>
+    </ol>
+  </div>
+  <div class="intro-bottom">
+    <p id="introError" class="error" role="alert" hidden></p>
+    <button id="startBtn" type="button" class="primary">카메라 켜기</button>
+    <p class="fine">소리가 안 나면 아이폰 옆의 무음 스위치를 확인해 주세요.</p>
+  </div>
+</main>
+
+<!-- 2. 찍기 화면: 카메라 영상 위에 네모, 방금 찍은 번호, 지금까지 권수 -->
+<section id="scan" class="screen scan" hidden>
+  <video id="video" playsinline muted autoplay></video>
+
+  <header class="scan-head">
+    <button id="closeBtn" type="button" class="icon-btn" aria-label="닫기">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="head-right">
+      <button id="cameraBtn" type="button" class="chip-btn" hidden>카메라 바꾸기</button>
+      <button id="torchBtn" type="button" class="icon-btn" aria-label="손전등" aria-pressed="false" hidden>
+        <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1.5 6h-5zM9.5 9h5v10a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2zM12 13v2"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="finder-wrap">
+    <!-- 바코드를 비추는 네모. 네 귀퉁이 꺾쇠와 빨간 줄이 들어 있다 -->
+    <div id="finder" class="finder">
+      <span class="corner tl"></span><span class="corner tr"></span>
+      <span class="corner bl"></span><span class="corner br"></span>
+      <span class="laser"></span>
+    </div>
+    <p id="hint" class="hint" role="status">바코드를 네모 안에 비추면 알아서 찍혀요</p>
+  </div>
+
+  <!-- 방금 찍은 책 번호 -->
+  <div id="toast" class="toast" hidden>
+    <div class="toast-main">
+      <span id="toastCode" class="toast-code"></span>
+      <span id="toastSub" class="toast-sub"></span>
+    </div>
+    <span id="toastNth" class="toast-nth"></span>
+  </div>
+
+  <!-- 아래 받침: 지금까지 권수, 책탑, 기록 보기 -->
+  <footer class="tray">
+    <div class="tray-count">
+      <span class="tray-label">지금까지</span>
+      <span class="tray-num"><b id="count">0</b>권</span>
+    </div>
+    <div class="tower" aria-hidden="true">
+      <div id="spines" class="spines"></div>
+      <div class="floor"></div>
+    </div>
+    <button id="sheetBtn" type="button" class="tray-btn">기록 보기</button>
+  </footer>
+</section>
+
+<!-- 3. 기록 화면: 시험 결과 요약, 찍은 번호 목록, 결과 복사 -->
+<section id="sheet" class="sheet" hidden>
+  <header class="sheet-head">
+    <h2>찍은 기록</h2>
+    <button id="sheetClose" type="button" class="icon-btn dark" aria-label="닫기">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <dl id="summary" class="summary"></dl>
+  <p class="fine dark">번호가 책에 적힌 숫자와 다르면 그 줄을 눌러 틀림으로 표시해 주세요.</p>
+  <ol id="list" class="list"></ol>
+  <div class="sheet-actions">
+    <button id="copyBtn" type="button" class="primary dark">결과 복사</button>
+    <button id="resetBtn" type="button" class="ghost">처음부터 다시</button>
+  </div>
+  <p id="copyMsg" class="fine dark" role="status"></p>
+</section>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

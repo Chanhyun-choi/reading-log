@@ -37,6 +37,8 @@ html, body {
   overscroll-behavior: none;
   /* 한글은 낱말 중간에서 줄이 바뀌지 않게 한다 (띄어쓰기에서만 줄을 바꾼다) */
   word-break: keep-all;
+  /* 두 번 터치해서 화면이 확대되는 것을 막는다 (버튼을 빨리 누를 때 화면이 커지지 않게). 두 손가락 확대는 그대로 된다 */
+  touch-action: manipulation;
 }
 
 button, input, select {
@@ -329,6 +331,22 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .cat-time { display: flex; align-items: center; gap: 8px; }
 .cat-time b { font-family: var(--serif); font-size: 20px; font-weight: 700; }
 .cat-time span { font-size: 13px; color: var(--ink-soft); }
+/* 목표 글자: 누르면 그날 목표를 고치는 창이 열린다 (누르는 자리는 글자보다 넉넉하게 잡는다) */
+.goal-btn {
+  min-height: 44px;
+  margin: -12px -6px -12px -4px;
+  padding: 0 6px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-decoration: underline;
+  text-decoration-color: var(--edge);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.goal-btn:active { color: var(--ink); }
 
 /* 목표를 채우면 찍히는 도장 */
 .stamp {
@@ -408,10 +426,10 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-week { font-size: 12px; color: var(--ink-soft); text-align: center; line-height: 24px; }
 
-/* 날짜 칸: 위에 날짜, 아래에 그날 읽은 권수 */
+/* 날짜 칸: 위에 날짜, 가운데에 그날 읽은 권수, 아래에 목표 점 셋 */
 .cal-cell {
-  height: 48px;
-  padding: 0;
+  height: 58px;
+  padding: 5px 0 0;
   border: 0;
   border-radius: 12px;
   background: transparent;
@@ -419,8 +437,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
+  justify-content: flex-start;
+  gap: 3px;
 }
 .cal-num {
   width: 22px;
@@ -433,6 +451,12 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   font-weight: 600;
 }
 .cal-count { font-size: 11px; font-weight: 700; line-height: 1; min-height: 11px; }
+/* 목표 점: 왼쪽부터 한글책, 영어책, 집중듣기. 빈 자리는 회색 점이고 목표를 채우면 분류 색이 켜진다.
+   칸의 파란 바탕과 색이 겹치지 않도록 흰 받침 위에 올린다 */
+.cal-dots { display: flex; gap: 3px; padding: 2px 4px; border-radius: 6px; background: #FFFFFF; }
+.cal-dots:empty { visibility: hidden; height: 11px; padding: 0; }
+.cal-dots i { width: 7px; height: 7px; border-radius: 50%; background: #D5D9E2; }
+.cal-dots i.none { visibility: hidden; }
 /* 기록이 없는 날은 날짜를 옅게, 아직 오지 않은 날은 더 옅게 */
 .cal-cell.t0 .cal-num { color: var(--ink-soft); }
 .cal-cell:disabled .cal-num { color: #9AA3B5; }
@@ -444,6 +468,28 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 /* 오늘은 날짜에 남색 동그라미, 고른 날은 칸에 남색 테두리 */
 .cal-cell.now .cal-num { background: var(--ink); color: #FFFFFF; }
 .cal-cell.picked { box-shadow: inset 0 0 0 2.5px var(--ink); }
+/* 목표를 모두 채운 날: 날짜에 빨간 도장이 찍힌다 (가장자리가 올록볼록한 도장 모양) */
+.cal-cell.all .cal-num {
+  width: 26px;
+  height: 26px;
+  margin: -2px 0;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23B32434' stroke='%23FFFFFF' stroke-width='1.2' d='M12.00 1.80A2.9 2.9 0 0 1 17.10 3.17A2.9 2.9 0 0 1 20.83 6.90A2.9 2.9 0 0 1 22.20 12.00A2.9 2.9 0 0 1 20.83 17.10A2.9 2.9 0 0 1 17.10 20.83A2.9 2.9 0 0 1 12.00 22.20A2.9 2.9 0 0 1 6.90 20.83A2.9 2.9 0 0 1 3.17 17.10A2.9 2.9 0 0 1 1.80 12.00A2.9 2.9 0 0 1 3.17 6.90A2.9 2.9 0 0 1 6.90 3.17A2.9 2.9 0 0 1 12.00 1.80Z'/%3E%3C/svg%3E") center / 26px 26px no-repeat;
+  color: #FFFFFF;
+  font-weight: 700;
+  transform: rotate(-8deg);
+}
+/* 오늘이면서 모두 채운 날은 도장 둘레에 남색 고리를 둘러 오늘임을 알린다 */
+.cal-cell.all.now .cal-num { border-radius: 50%; box-shadow: 0 0 0 2px var(--ink); }
+.cal-cell.all.now .cal-count { margin-top: 2px; }
+
+/* 점과 도장 설명 */
+.cal-goal-legend { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 10px; padding-top: 8px; font-size: 12px; color: var(--ink-soft); }
+.cal-dot-legend { display: flex; align-items: center; gap: 8px; }
+.cal-dot-legend span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cal-dot-legend i { width: 7px; height: 7px; border-radius: 50%; }
+.cal-seal-legend { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; white-space: nowrap; }
+.seal { display: block; width: 16px; height: 16px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23B32434' stroke='%23FFFFFF' stroke-width='1.2' d='M12.00 1.80A2.9 2.9 0 0 1 17.10 3.17A2.9 2.9 0 0 1 20.83 6.90A2.9 2.9 0 0 1 22.20 12.00A2.9 2.9 0 0 1 20.83 17.10A2.9 2.9 0 0 1 17.10 20.83A2.9 2.9 0 0 1 12.00 22.20A2.9 2.9 0 0 1 6.90 20.83A2.9 2.9 0 0 1 3.17 17.10A2.9 2.9 0 0 1 1.80 12.00A2.9 2.9 0 0 1 3.17 6.90A2.9 2.9 0 0 1 6.90 3.17A2.9 2.9 0 0 1 12.00 1.80Z'/%3E%3C/svg%3E") center / 16px 16px no-repeat; }
 
 .cal-legend { display: flex; align-items: center; justify-content: flex-end; gap: 6px; height: 34px; font-size: 12px; color: var(--ink-soft); }
 .cal-ramp { display: flex; gap: 2px; }
@@ -461,7 +507,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 4px; }
 .panel-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; font-weight: 700; }
 .panel-head span { font-size: 15px; font-weight: 700; }
-.panel-times { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; font-size: 13px; line-height: 1.5; color: var(--ink-soft); }
+/* 고른 날의 분류별 시간과 목표. 채운 분류는 진하게 쓰고 확인 표시를 붙인다 */
+.panel-goals { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding-top: 8px; font-size: 13px; line-height: 1.6; color: var(--ink-soft); }
+.panel-goal { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.panel-goal i { width: 8px; height: 8px; border-radius: 3px; flex: none; }
+.panel-goal b { font-weight: 700; color: var(--ink); }
+.panel-goal.done { color: var(--ink); font-weight: 600; }
+.panel-goal svg { flex: none; margin-left: -1px; }
+.panel-head .stamp { margin: 0 auto 0 4px; align-self: center; font-size: 12px; }
+.panel-links { display: flex; gap: 18px; }
 .panel-empty { margin: 0; padding: 14px 0 18px; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
 
 /* 밑줄 그은 글자 버튼 */
@@ -956,13 +1010,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
 .group { padding: 4px 16px; border-radius: 22px; background: var(--card); }
 .group h3 { margin: 14px 0 2px; font-size: 13px; font-weight: 600; color: var(--ink-soft); }
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; padding: 8px 0; border-top: 1px solid var(--line); }
-.group h3 + .setting { border-top: 0; }
+.group h3 + .setting, .group > .setting:first-child { border-top: 0; }
 .setting-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .setting-text b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .setting-text span { font-size: 13px; line-height: 1.5; color: var(--ink-soft); overflow-wrap: anywhere; }
 .setting-text .bad { color: #8E1B28; }
 .setting .small-btn { flex: none; }
 .setting .stepper b { min-width: 52px; font-size: 16px; }
+
+/* 그날 목표 창: 분류 이름 앞의 색 점, 되돌리기 버튼 */
+.goal-name b { display: flex; align-items: center; gap: 8px; }
+.goal-name b i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.goal-reset { align-self: flex-start; margin-left: 4px; }
 
 /* 켜고 끄는 스위치 */
 .switch { position: relative; width: 56px; height: 34px; flex: none; border: 0; border-radius: 17px; background: #C5CAD6; transition: background 0.15s; }

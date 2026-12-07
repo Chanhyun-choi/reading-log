@@ -131,6 +131,11 @@
       </div>
       <!-- 날짜 칸들. 많이 읽은 날일수록 칸이 진하다 -->
       <div id="calGrid" class="cal-grid"></div>
+      <!-- 점과 도장이 무슨 뜻인지 -->
+      <div class="cal-goal-legend" aria-hidden="true">
+        <span id="calDotLegend" class="cal-dot-legend"></span>
+        <span class="cal-seal-legend"><i class="seal"></i>모두 달성</span>
+      </div>
       <div class="cal-legend" aria-hidden="true">
         <span>적게</span>
         <span class="cal-ramp"><i class="t1"></i><i class="t2"></i><i class="t3"></i><i class="t4"></i></span>
@@ -142,12 +147,16 @@
     <section class="panel" aria-label="고른 날의 기록">
       <div class="panel-head">
         <h2 id="panelDay"></h2>
+        <!-- 목표를 모두 채운 날에만 보이는 도장 -->
+        <span id="panelStamp" class="stamp" hidden>모두 달성</span>
         <span id="panelTotal"></span>
       </div>
-      <div class="panel-times">
-        <span id="panelTimes"></span>
+      <!-- 분류별로 적은 시간과 목표. 목표를 채운 분류는 진하게 보인다 -->
+      <div id="panelGoals" class="panel-goals" role="list"></div>
+      <div class="panel-links">
         <!-- 시간은 오늘 화면의 카드에서 고친다. 누르면 그날의 화면으로 간다 -->
         <button id="panelTime" type="button" class="text-link">시간 고치기</button>
+        <button id="panelGoal" type="button" class="text-link">목표 고치기</button>
       </div>
       <div id="panelRows" class="rows"></div>
       <p id="panelEmpty" class="panel-empty" hidden>이 날은 기록이 없어요.</p>
@@ -321,6 +330,22 @@
     accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json">
 </section>
 
+<!-- 4-5. 그날 목표: 고른 하루의 목표 시간만 바꾼다 -->
+<section id="goalSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="goalTitle" hidden>
+  <header class="sheet-head">
+    <h2 id="goalTitle">오늘 목표</h2>
+    <button type="button" class="icon-btn dark" data-close aria-label="닫기">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <p id="goalLead" class="sheet-lead"></p>
+  <div id="goalBody" class="settings"></div>
+  <button id="goalReset" type="button" class="text-link goal-reset" hidden>기본 목표로 되돌리기</button>
+  <div class="sheet-actions">
+    <button type="button" class="primary" data-close>다 됐어요</button>
+  </div>
+</section>
+
 <!-- 4-4. 목록 올리기: 엑셀에서 읽은 책을 올리기 전에 확인한다 -->
 <section id="importSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
   <header class="sheet-head">
@@ -342,31 +367,107 @@
   <button id="snackAction" type="button" hidden></button>
 </div>
 
-<!-- 안 뜰 때 스스로 고치기.
-     새 버전을 올린 직후 몇 분 동안은 브라우저가 옛 파일과 새 파일을 섞어 쓰다가 어플이 안 뜰 수 있다.
-     뜨기 전에 오류가 나면 파일을 전부 새로 받아 한 번만 다시 열고, 그래도 안 되면 이유를 화면에 보여 준다.
-     (파일을 새로 만들면 아래 목록에도 적어야 한다) -->
+<!-- 옛 파일과 새 파일이 섞이지 않게 하기.
+     새 버전을 올린 직후 몇 분 동안은 브라우저가 저장해 둔 옛 파일과 새 파일을 섞어 쓸 수 있다.
+     ① 어플을 열 때마다 version.txt(올릴 때마다 바꾸는 버전 글자)를 새로 받아 보고,
+        이 폰이 맞춰 둔 버전과 다르면 파일을 전부 새로 받아 한 번 다시 연다.
+     ② 그 전에 오류가 나서 아예 뜨지 못하면 같은 방법으로 한 번 고쳐 보고, 그래도 안 되면 이유를 화면에 보여 준다.
+     (파일을 새로 만들면 아래 목록에도 적고, 올릴 때마다 version.txt의 글자를 바꿔야 한다) -->
 <script>
 (function () {
   var FILES = ['index.html', 'css/main.css', 'vendor/supabase/supabase.js',
     'js/main.js', 'js/config.js', 'js/store.js', 'js/db.js', 'js/sync.js', 'js/remote-supabase.js', 'js/catalog.js',
     'js/ui-today.js', 'js/ui-calendar.js', 'js/ui-stats.js', 'js/ui-scan.js', 'js/ui-editor.js', 'js/ui-settings.js',
     'js/rows.js', 'js/sheets.js', 'js/dom.js', 'js/dates.js', 'js/sound.js', 'js/env.js',
-    'js/scanner.js', 'js/scan-worker.js', 'js/isbn.js', 'js/ui-import.js', 'js/excel.js', 'js/list-import.js'];
-  var KEY = 'boot.retry';
+    'js/scanner.js', 'js/scan-worker.js', 'js/isbn.js', 'js/ui-import.js', 'js/excel.js', 'js/list-import.js', 'js/ui-goal.js'];
+  var KEY = 'boot.retry';          // 이번에 연 창에서 '안 뜰 때 고치기'를 해 봤는지
+  var VKEY = 'app.version';        // 이 폰이 맞춰 둔 버전
+  var VTRIED = 'version.tried';    // 이번에 연 창에서 이 버전으로 이미 다시 열어 봤는지
   var handled = false;
+  var healing = false;             // 파일을 새로 받는 중인지 (두 번 겹쳐 하지 않으려고)
+
+  // 지금 올라가 있는 버전 글자를 받아 온다 (못 받으면 빈 글자)
+  function latestVersion() {
+    return fetch('version.txt', { cache: 'no-store' })
+      .then(function (res) { return res.ok ? res.text() : ''; })
+      .then(function (text) { return text.replace(/\s+/g, '').slice(0, 40); })
+      .catch(function () { return ''; });
+  }
+
+  // 파일을 전부 새로 받아 브라우저에 저장된 옛 파일을 바꾸고, 지금 버전을 적어 둔 뒤 다시 연다
+  function heal() {
+    healing = true;
+    var jobs = FILES.map(function (file) { return fetch(file, { cache: 'reload' }).catch(function () {}); });
+    jobs.push(latestVersion().then(function (version) {
+      if (!version) return;
+      try { localStorage.setItem(VKEY, version); sessionStorage.setItem(VTRIED, version); } catch (e) { /* 적지 못해도 계속한다 */ }
+    }));
+    return Promise.all(jobs).then(function () { location.reload(); });
+  }
+
+  // ───── ① 새 버전이 올라왔는지 확인하기 ─────
+
+  // 이번에 화면을 열면서 브라우저에 저장돼 있던 파일을 쓴 것이 있는지 (전부 방금 받았으면 섞일 일이 없다)
+  function usedSavedFiles() {
+    try {
+      var list = performance.getEntriesByType('navigation').concat(performance.getEntriesByType('resource'));
+      for (var i = 0; i < list.length; i++) {
+        var entry = list[i];
+        var mine = entry.entryType === 'navigation' || (entry.name.indexOf(location.origin) === 0 && /\.(js|css)(\?|$)/.test(entry.name));
+        if (!mine) continue;
+        if (typeof entry.transferSize !== 'number') return true;       // 알 수 없으면 저장된 것을 썼다고 본다
+        if (entry.transferSize === 0 && entry.decodedBodySize > 0) return true;
+      }
+      return false;
+    } catch (e) {
+      return true;
+    }
+  }
+
+  // 책을 찍는 중이거나 창이 열려 있는지 (그럴 때는 다시 열어서 방해하지 않는다)
+  function busy() {
+    var scan = document.getElementById('scan');
+    var back = document.getElementById('sheetBack');
+    return (scan && !scan.hidden) || (back && !back.hidden);
+  }
+
+  // atStart: 화면을 막 열었을 때인지 (켜 둔 채로 돌아왔을 때는 false)
+  function checkVersion(atStart) {
+    if (healing || navigator.onLine === false) return;
+    latestVersion().then(function (latest) {
+      if (!latest || healing) return;
+      var saved = null;
+      try {
+        saved = localStorage.getItem(VKEY);
+        if (saved === latest) return;
+        // 같은 버전으로 이미 한 번 다시 열어 봤으면 되풀이하지 않는다
+        if (sessionStorage.getItem(VTRIED) === latest) return;
+        // 막 열었는데 파일을 전부 방금 받았으면 이미 새 버전이다. 버전만 적어 둔다
+        if (atStart && !usedSavedFiles()) { localStorage.setItem(VKEY, latest); return; }
+      } catch (e) {
+        return;
+      }
+      if (busy()) return;     // 다음에 열거나 돌아올 때 다시 확인한다
+      // 다시 연 뒤에도 버전이 안 맞으면 끝없이 되풀이할 수 있으므로, 이 버전으로 해 봤다고 먼저 적어 둔다
+      try { sessionStorage.setItem(VTRIED, latest); } catch (e) { return; }
+      heal();
+    });
+  }
+  window.addEventListener('load', function () { checkVersion(true); });
+  // 어플을 켜 둔 채로 다른 데 갔다가 돌아왔을 때도 확인한다
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) checkVersion(false); });
+
+  // ───── ② 안 뜰 때 스스로 고치기 ─────
 
   // 이번에 연 창에서 이미 한 번 고쳐 봤는지 (같은 일을 끝없이 되풀이하지 않으려고 적어 둔다)
   function tried() { try { return sessionStorage.getItem(KEY) === '1'; } catch (e) { return true; } }
 
   function fail(reason) {
-    if (window.__booted || handled) return;     // 이미 잘 떴거나 처리하는 중이면 그만둔다
+    if (window.__booted || handled || healing) return;     // 이미 잘 떴거나 처리하는 중이면 그만둔다
     handled = true;
     if (!tried() && navigator.onLine !== false) {
       try { sessionStorage.setItem(KEY, '1'); } catch (e) { /* 적지 못해도 계속한다 */ }
-      // 파일을 전부 새로 받아 브라우저에 저장된 옛 파일을 바꾼 뒤 다시 연다
-      Promise.all(FILES.map(function (file) { return fetch(file, { cache: 'reload' }).catch(function () {}); }))
-        .then(function () { location.reload(); });
+      heal();
       return;
     }
     var msg = document.getElementById('bootMsg');

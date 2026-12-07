@@ -6,6 +6,7 @@
 import * as db from './db.js';
 import { Catalog } from './catalog.js';
 import { CATEGORIES } from './config.js';
+import { today, shiftDay } from './dates.js';
 
 // 책 목록 (단계별 추천 목록)
 export const catalog = new Catalog();
@@ -335,28 +336,129 @@ export function addMinutes(day, category, delta) {
   return minutes;
 }
 
-// ───────── 설정 ─────────
+// ───────── 목표 시간 ─────────
+// 설정에서 정하는 목표는 "기본 목표"다. 날마다 따로 정할 수도 있고(그날 목표),
+// 따로 정하지 않은 날은 그날 쓰이던 기본 목표를 따른다.
+// 기본 목표를 바꾸면 바꾼 날부터 적용되고, 지난 날은 그때의 기본 목표를 그대로 쓴다.
+// 설정(settings.data) 안에 이렇게 담는다:
+//   goals    { ko: 60, en: 15, listen: 30 }                       지금의 기본 목표
+//   goalLog  [ { from: '', goals: {...} }, { from: '2026-12-10', goals: {...} } ]
+//            기본 목표가 바뀐 날들. from이 빈 줄은 "처음부터"라는 뜻이다
+//   dayGoals { '2026-12-08': { ko: 30 } }                          그날만 따로 정한 목표
 
-// 분류별 하루 목표 시간(분). 정한 적이 없으면 처음 값을 쓴다
-export function getGoals() {
-  const saved = (state.settings.data && state.settings.data.goals) || {};
+// 빠진 분류는 처음 값으로 채운다
+function fillGoals(saved) {
   const goals = {};
-  for (const c of CATEGORIES) goals[c.key] = Number.isFinite(saved[c.key]) ? saved[c.key] : c.goal;
+  for (const c of CATEGORIES) goals[c.key] = saved && Number.isFinite(saved[c.key]) ? saved[c.key] : c.goal;
   return goals;
 }
 
-export function setGoal(category, minutes) {
-  const goals = { ...getGoals(), [category]: Math.max(0, minutes) };
-  state.settings = { ...state.settings, data: { ...state.settings.data, goals }, dirty: true };
+function sameGoals(a, b) {
+  return CATEGORIES.every((c) => a[c.key] === b[c.key]);
+}
+
+function saveSettings(patch) {
+  state.settings = { ...state.settings, data: { ...state.settings.data, ...patch }, dirty: true };
   persist(db.kvSet('settings', state.settings));
   notify('local');
+}
+
+// 지금의 기본 목표(분). 정한 적이 없으면 처음 값을 쓴다
+export function getGoals() {
+  return fillGoals(state.settings.data && state.settings.data.goals);
+}
+
+// 그날 쓰이던 기본 목표
+function defaultGoalsOn(day) {
+  const log = (state.settings.data && state.settings.data.goalLog) || [];
+  let found = null;
+  for (const entry of log) {
+    if (entry && typeof entry.from === 'string' && entry.from <= day && (!found || entry.from >= found.from)) found = entry;
+  }
+  return found ? fillGoals(found.goals) : getGoals();
+}
+
+// 그날의 목표. goals: 분류별 목표(분), base: 그날의 기본 목표, custom: 그날만 따로 정한 분류가 있는지
+export function goalsOn(day) {
+  const base = defaultGoalsOn(day);
+  const own = (state.settings.data && state.settings.data.dayGoals && state.settings.data.dayGoals[day]) || {};
+  const goals = { ...base };
+  let custom = false;
+  for (const c of CATEGORIES) {
+    if (Number.isFinite(own[c.key]) && own[c.key] !== base[c.key]) {
+      goals[c.key] = own[c.key];
+      custom = true;
+    }
+  }
+  return { goals, base, custom };
+}
+
+// 기본 목표를 바꾼다. 오늘부터 적용되고 지난 날의 목표는 그대로 남는다
+export function setGoal(category, minutes) {
+  const before = getGoals();
+  const goals = { ...before, [category]: Math.max(0, minutes) };
+  if (sameGoals(before, goals)) return;
+  const now = today();
+  let log = ((state.settings.data && state.settings.data.goalLog) || []).filter((e) => e && typeof e.from === 'string');
+  // 처음 바꾸는 것이면 "지금까지는 이 목표였다"는 줄을 먼저 남긴다
+  if (!log.length) log = [{ from: '', goals: before }];
+  // 오늘 이미 바꾼 적이 있으면 그 줄을 고치고, 아니면 오늘 줄을 새로 넣는다
+  log = log.filter((e) => e.from < now);
+  log.sort((a, b) => (a.from < b.from ? -1 : a.from > b.from ? 1 : 0));
+  const last = log[log.length - 1];
+  if (!last || !sameGoals(fillGoals(last.goals), goals)) log.push({ from: now, goals });
+  saveSettings({ goals, goalLog: log });
+}
+
+// 그날만의 목표를 정한다. 기본 목표와 같은 값이면 "따로 정한 것"을 지운다
+export function setDayGoal(day, category, minutes) {
+  const base = defaultGoalsOn(day);
+  const all = { ...((state.settings.data && state.settings.data.dayGoals) || {}) };
+  const own = { ...(all[day] || {}) };
+  const value = Math.max(0, minutes);
+  if (value === base[category]) delete own[category];
+  else own[category] = value;
+  if (Object.keys(own).length) all[day] = own;
+  else delete all[day];
+  saveSettings({ dayGoals: all });
+}
+
+// 그날의 목표를 기본 목표로 되돌린다
+export function clearDayGoals(day) {
+  const all = { ...((state.settings.data && state.settings.data.dayGoals) || {}) };
+  if (!all[day]) return;
+  delete all[day];
+  saveSettings({ dayGoals: all });
+}
+
+// 그날 분류별로 목표를 채웠는지 (달력의 점과 도장에 쓴다)
+// cats: [{ key, goal, minutes, done }], all: 목표가 있는 분류를 모두 채웠는지
+export function goalMarks(day) {
+  const { goals } = goalsOn(day);
+  const cats = CATEGORIES.map((c) => {
+    const minutes = getMinutes(day, c.key);
+    return { key: c.key, goal: goals[c.key], minutes, done: goals[c.key] > 0 && minutes >= goals[c.key] };
+  });
+  const aimed = cats.filter((c) => c.goal > 0);
+  return { cats, all: aimed.length > 0 && aimed.every((c) => c.done) };
+}
+
+// 기간의 목표 시간 합계 (통계에서 "목표의 몇 %"를 낼 때 쓴다). from부터 to까지 날마다의 목표를 더한다
+export function goalTotals(from, to) {
+  const totals = {};
+  for (const c of CATEGORIES) totals[c.key] = 0;
+  for (let day = from; day <= to; day = shiftDay(day, 1)) {
+    const { goals } = goalsOn(day);
+    for (const c of CATEGORIES) totals[c.key] += goals[c.key];
+  }
+  return totals;
 }
 
 // ───────── 화면에 그릴 모양으로 정리하기 ─────────
 
 // 하루치: 분류마다 권수, 시간, 책 줄(책, 횟수)
 export function dayView(day) {
-  const goals = getGoals();
+  const { goals, base, custom } = goalsOn(day);
   const groups = new Map();   // "분류|책" → 책 줄
   const order = [];           // 그날 읽은 순서 (책탑을 쌓는 순서)
 
@@ -392,11 +494,14 @@ export function dayView(day) {
       count: books.reduce((n, row) => n + row.count, 0),
       minutes,
       goal,
+      baseGoal: base[c.key],
       done: goal > 0 && minutes >= goal,
     };
   });
 
-  return { day, total: order.length, order, cats };
+  // allDone: 목표가 있는 분류를 모두 채운 날인지, customGoal: 이 날만 목표를 따로 정했는지
+  const aimed = cats.filter((c) => c.goal > 0);
+  return { day, total: order.length, order, cats, allDone: aimed.length > 0 && aimed.every((c) => c.done), customGoal: custom };
 }
 
 // 날짜별 읽은 횟수 (달력의 칸 색, 통계의 기간별 권수에 쓴다). 돌려주는 값: Map(날짜 → 횟수)

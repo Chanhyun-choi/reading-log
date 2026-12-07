@@ -1,4 +1,4 @@
-// 설정 창: 계정, 동기화 상태, 책 목록 올리기, 하루 목표 시간, 기록 내보내기, 소리
+// 설정 창: 계정, 동기화 상태, 책 목록 올리기, 기본 목표 시간, 기록 내보내기, 소리
 
 import * as store from './store.js';
 import { el, esc } from './dom.js';
@@ -6,6 +6,7 @@ import { openSheet, closeSheet, snack } from './sheets.js';
 import { isSoundOn, setSoundOn, unlockSound } from './sound.js';
 import { formatClock, today } from './dates.js';
 import { CATEGORIES } from './config.js';
+import { goalStepperHtml } from './ui-goal.js';
 
 let hooks = {};              // 바깥(main.js)에서 넘겨준 것들: sync, signOut
 let open = false;
@@ -161,15 +162,7 @@ function render() {
   const goalLines = CATEGORIES.map((c) => (
     '<div class="setting">' +
       '<div class="setting-text"><b>' + esc(c.name) + '</b></div>' +
-      '<div class="stepper">' +
-        '<button type="button" class="dec" data-act="goal" data-cat="' + c.key + '" data-delta="-5" aria-label="' + esc(c.name) + ' 목표 5분 줄이기">' +
-          '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12"/></svg>' +
-        '</button>' +
-        '<b>' + goals[c.key] + '분</b>' +
-        '<button type="button" data-act="goal" data-cat="' + c.key + '" data-delta="5" aria-label="' + esc(c.name) + ' 목표 5분 늘리기">' +
-          '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 12h12M12 6v12"/></svg>' +
-        '</button>' +
-      '</div>' +
+      goalStepperHtml(c.key, c.name, goals[c.key]) +
     '</div>'
   )).join('');
 
@@ -203,7 +196,10 @@ function render() {
     '</div>' +
 
     '<div class="group">' +
-      '<h3>하루 목표 시간</h3>' + goalLines +
+      '<h3>기본 목표 시간</h3>' + goalLines +
+      '<div class="setting">' +
+        '<div class="setting-text"><span>여기서 바꾸면 오늘부터 적용되고 지난 날은 그대로예요. 하루만 다르게 하려면 오늘 화면에서 목표를 눌러요.</span></div>' +
+      '</div>' +
     '</div>' +
 
     '<div class="group">' +

@@ -270,7 +270,6 @@ function render() {
   const now = today();
   const first = store.firstDay();
   const mix = store.dayMix();
-  const goals = store.getGoals();
 
   // 기간 버튼: 기간마다 권수를 같이 보여 준다
   const sumRange = ([from, to]) => {
@@ -302,10 +301,11 @@ function render() {
   el('chart').setAttribute('aria-label', chart.title + '. ' + (chart.cols.filter((c) => c.mix.total).map((c) => c.tip + ' ' + c.mix.total + '권').join(', ') || '아직 기록이 없어요'));
   drawChart();
 
-  // 분류별 권수와 시간 (목표는 하루 목표에 날수를 곱한 것)
+  // 분류별 권수와 시간 (목표는 그 기간 날마다의 목표를 더한 것. 날마다 목표가 다를 수 있다)
+  const goals = store.goalTotals(startDay, to);
   el('catStats').innerHTML = CATEGORIES.map((c) => {
     const s = stats.cats[c.key];
-    const goal = goals[c.key] * days;
+    const goal = goals[c.key];
     const pct = goal > 0 ? Math.round((s.minutes / goal) * 100) : 0;
     const timeText = formatMinutes(s.minutes) + (goal > 0 ? ', 목표의 ' + pct + '%' : '');
     return (

@@ -10,6 +10,7 @@ import { initScan, openScan } from './ui-scan.js';
 import { initEditors, openReview, openBook } from './ui-editor.js';
 import { initSettings, openSettings } from './ui-settings.js';
 import { initImport, startImport } from './ui-import.js';
+import { initGoal, openGoal } from './ui-goal.js';
 import { initCalendar, showCalendar, hideCalendar } from './ui-calendar.js';
 import { initStats, showStats, hideStats } from './ui-stats.js';
 import { inApp, outName, openOutside, copyText } from './env.js';
@@ -163,13 +164,15 @@ async function boot() {
     console.error('폰 안 저장소를 열지 못했어요', err);
   }
 
-  initToday({ openBook, snack });
+  initToday({ openBook, snack, openGoal });
+  initGoal();
   initScan({ sync, onClose: onScanClosed });
   initEditors();
   initSettings({ sync, signOut, explain: explainError, startImport });
   initImport({ sync, explain: explainError, back: openSettings });
-  // 달력에서 '이 날에 책 더하기'를 누르면 그날로 찍고, '시간 고치기'를 누르면 그날의 오늘 화면으로 간다
-  initCalendar({ openBook, snack, scan: (day) => openScan(day), showDay });
+  // 달력에서 '이 날에 책 더하기'를 누르면 그날로 찍고, '시간 고치기'를 누르면 그날의 오늘 화면으로 가고,
+  // '목표 고치기'를 누르면 그날의 목표 창이 열린다
+  initCalendar({ openBook, snack, scan: (day) => openScan(day), showDay, openGoal });
   initStats({ openSettings });
 
   // 아래 막대

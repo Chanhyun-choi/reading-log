@@ -10,7 +10,7 @@ const TOWER_MAX = 12;        // 책탑에 그리는 책등 수 (최근 12권)
 
 let day = today();           // 지금 보고 있는 날
 let following = true;        // '오늘'을 보고 있는 중인지 (자정이 지나면 새 오늘로 따라간다)
-let hooks = {};              // 바깥(main.js)에서 넘겨준 동작들: openBook, snack
+let hooks = {};              // 바깥(main.js)에서 넘겨준 동작들: openBook, snack, openGoal
 let drawn = { day: '', total: 0 };   // 직전에 그린 날과 권수 (새 책등에만 떨어지는 움직임을 주려고)
 let notes = [];              // 날짜 아래에 보여 줄 안내 문장들
 let shown = { legend: '', spines: '', cats: '' };   // 지금 화면에 그려져 있는 내용
@@ -47,6 +47,11 @@ export function initToday(given) {
     if (!button) return;
     if (button.dataset.act === 'time') {
       store.addMinutes(day, button.dataset.cat, Number(button.dataset.delta));
+      return;
+    }
+    // 목표 글자를 누르면 이 날의 목표를 고치는 창이 열린다
+    if (button.dataset.act === 'goal') {
+      hooks.openGoal(day);
       return;
     }
     handleRowClick(event, () => day, hooks);
@@ -116,7 +121,8 @@ function catHtml(c) {
         '<div class="cat-name"><i style="background:' + c.color + '"></i><h2>' + esc(c.name) + '</h2><span>' + c.count + '권</span></div>' +
         '<div class="cat-time">' +
           (c.done ? '<span class="stamp">달성</span>' : '') +
-          '<b>' + c.minutes + '분</b><span>' + goalText + '</span>' +
+          '<b>' + c.minutes + '분</b>' +
+          '<button type="button" class="goal-btn" data-act="goal" aria-label="' + esc(c.name) + ' ' + goalText + ', 이 날 목표 고치기">' + goalText + '</button>' +
         '</div>' +
       '</div>' +
       '<div class="meter" role="img" aria-label="' + goalText + ' 중 ' + c.minutes + '분"><i style="width:' + pct + '%;background:' + c.color + '"></i></div>' +

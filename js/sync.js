@@ -158,12 +158,20 @@ export class Sync {
     if (!owner) throw new Error('로그인이 필요해요.');
     let data;
     try { data = JSON.parse(text); } catch (err) { throw new Error('목록 파일을 읽을 수 없어요. catalog.json 파일이 맞는지 확인해 주세요.'); }
+    return this.uploadCatalogData(data, onProgress, text);
+  }
+
+  // 목록 자료를 올린다 (엑셀에서 읽어 만든 목록은 여기로 바로 온다). text: 이미 글로 바꿔 둔 것이 있으면 그것을 쓴다
+  // 돌려주는 값: { kind, count }
+  async uploadCatalogData(data, onProgress, text) {
+    const owner = store.getOwner();
+    if (!owner) throw new Error('로그인이 필요해요.');
     if (!data || !Array.isArray(data.books) || !data.books.length || !Array.isArray(data.books[0])) {
-      throw new Error('목록 파일의 모양이 달라요. catalog.json 파일이 맞는지 확인해 주세요.');
+      throw new Error('목록 파일의 모양이 달라요. 책이 한 권도 없거나 목록 파일이 아니에요.');
     }
     const kind = data.kind === 'en' ? 'en' : 'ko';
     const info = { count: data.books.length, made: data.made || '' };
-    await this.remote.putCatalog(kind, text, info, owner.id, onProgress);
+    await this.remote.putCatalog(kind, text || JSON.stringify(data), info, owner.id, onProgress);
     // 올린 뒤의 고친 시각을 받아 와서 이 기기에도 같은 목록으로 적어 둔다
     const metas = await this.remote.catalogMeta();
     const meta = metas.find((m) => m.kind === kind) || null;

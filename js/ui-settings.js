@@ -53,22 +53,28 @@ export function initSettings(given) {
     }
   });
 
-  // 책 목록 파일을 골랐을 때
+  // 책 목록 파일을 골랐을 때 (여러 개를 한꺼번에 고를 수 있다)
   el('catalogFile').addEventListener('change', async (event) => {
-    const file = event.target.files && event.target.files[0];
+    const files = [...(event.target.files || [])];
     event.target.value = '';
-    if (!file) return;
+    if (!files.length) return;
+    // 어플용 목록 파일(catalog.json)은 그대로 올리고, 엑셀과 CSV는 읽은 결과를 확인 창에서 보여 준 뒤 올린다
+    const ready = files.filter((file) => /\.json$/i.test(file.name) || file.type === 'application/json');
+    const sheets = files.filter((file) => !ready.includes(file));
     try {
       uploadText = '파일을 읽는 중이에요';
       render();
-      const text = await file.text();
-      const done = await hooks.sync.uploadCatalog(text, (sent, total) => {
-        uploadText = '올리는 중이에요 (' + sent + '/' + total + ')';
-        render();
-      });
+      for (const file of ready) {
+        const text = await file.text();
+        const done = await hooks.sync.uploadCatalog(text, (sent, total) => {
+          uploadText = '올리는 중이에요 (' + sent + '/' + total + ')';
+          render();
+        });
+        snack((done.kind === 'en' ? '영어책' : '한글책') + ' 목록 ' + done.count.toLocaleString('ko-KR') + '권을 올렸어요');
+      }
+      if (sheets.length) await hooks.startImport(sheets);
       uploadText = '';
       render();
-      snack((done.kind === 'en' ? '영어책' : '한글책') + ' 목록 ' + done.count.toLocaleString('ko-KR') + '권을 올렸어요');
     } catch (err) {
       uploadText = '';
       render();
@@ -142,8 +148,8 @@ function catalogText() {
   const parts = [];
   if (kinds.ko) parts.push('한글책 ' + kinds.ko.count.toLocaleString('ko-KR') + '권');
   if (kinds.en) parts.push('영어책 ' + kinds.en.count.toLocaleString('ko-KR') + '권');
-  if (!parts.length) return '아직 목록이 없어요. catalog.json 파일을 올리면 찍을 때 제목과 단계가 바로 떠요.';
-  return parts.join(', ') + '이 들어 있어요. 새 파일을 올리면 바뀌어요.';
+  if (!parts.length) return '아직 목록이 없어요. 엑셀 파일을 올리면 찍을 때 제목과 단계가 바로 떠요.';
+  return parts.join(', ') + '이 들어 있어요. 엑셀 파일을 올리면 책이 더해져요.';
 }
 
 function render() {
@@ -209,7 +215,7 @@ function render() {
     '</div>' +
 
     '<div class="group">' +
-      '<h3>찍기</h3>' +
+      '<h3>책 조회</h3>' +
       '<div class="setting">' +
         '<div class="setting-text"><b>찍힐 때 삑 소리</b></div>' +
         '<button type="button" class="switch" role="switch" data-act="sound" aria-checked="' + isSoundOn() + '" aria-label="찍힐 때 삑 소리"></button>' +

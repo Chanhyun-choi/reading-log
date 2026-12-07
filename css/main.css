@@ -39,12 +39,12 @@ html, body {
   word-break: keep-all;
 }
 
-button, input {
+button, input, select {
   font-family: inherit;
   -webkit-tap-highlight-color: transparent;
 }
 button { cursor: pointer; color: inherit; }
-button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
 
 [hidden] { display: none !important; }
 
@@ -627,7 +627,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
   font-weight: 700;
 }
 .scan-btn:active { transform: scale(0.98); }
-/* 폭이 좁은 폰에서는 탭을 조금 좁혀서 '책 찍기' 버튼 자리를 남긴다 */
+/* 폭이 좁은 폰에서는 탭을 조금 좁혀서 '책 조회' 버튼 자리를 남긴다 */
 @media (max-width: 359px) {
   .bar { gap: 4px; padding-left: 10px; padding-right: 10px; }
   .tab { width: 52px; }
@@ -971,6 +971,56 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8FB8F5; outline-
 .switch[aria-checked="true"]::after { transform: translateX(22px); }
 
 .settings a { color: var(--ink); font-weight: 600; text-underline-offset: 3px; }
+
+/* 목록 올리기 확인 창 (엑셀에서 읽은 책을 올리기 전에 보여 준다) */
+.import-kind h3 { display: flex; align-items: center; gap: 7px; font-size: 16px; font-weight: 700; color: var(--ink); }
+.import-dot { width: 10px; height: 10px; flex: none; border-radius: 3px; }
+.import-dot.ko { background: var(--ko); }
+.import-dot.en { background: var(--en); }
+/* 단계별 권수 칩 */
+.import-levels { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 0 12px; }
+.import-level { display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--chip); font-size: 13px; color: var(--ink-soft); white-space: nowrap; }
+.import-level b { font-size: 13px; font-weight: 700; color: var(--ink); }
+/* 설명 한 줄. 굵은 글은 이름표로 윗줄에 놓인다 */
+.import-line { margin: 0; padding: 11px 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.55; color: var(--ink-soft); overflow-wrap: anywhere; }
+.group h3 + .import-line { border-top: 0; }
+.import-line b { display: block; font-weight: 600; color: var(--ink); }
+.import-line.bad, .import-line.bad b { color: #8E1B28; }
+.import-line .picks { margin-top: 10px; }
+/* 읽은 책 예시 한 줄 */
+.import-book { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.group h3 + .import-book { border-top: 0; }
+.import-isbn { font-family: var(--serif); font-size: 12px; color: var(--ink-soft); }
+/* 어플의 칸 이름(왼쪽)과 파일의 칸 이름(오른쪽) */
+.import-pairs { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; margin: 0; padding: 8px 0 4px; font-size: 13px; line-height: 1.5; }
+.import-pairs dt { color: var(--ink-soft); }
+.import-pairs dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+/* 칸 고르기 */
+.import-field { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.import-field span { font-size: 13px; font-weight: 600; color: var(--ink-soft); }
+select.editor-input {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 40px;
+  text-overflow: ellipsis;
+  /* 오른쪽의 아래 화살표 */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%2316203A' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+}
+.group > .text-link { margin-bottom: 6px; }
+/* 올리기 버튼은 내용이 길어도 늘 창 아래에 붙어 보이게 한다 */
+#importSheet .sheet-actions {
+  position: sticky;
+  bottom: calc(-1 * (env(safe-area-inset-bottom) + 16px));
+  margin: 0 -16px calc(-1 * (env(safe-area-inset-bottom) + 16px));
+  padding: 12px 16px calc(env(safe-area-inset-bottom) + 16px);
+  background: var(--paper);
+  box-shadow: 0 -1px 0 var(--edge);
+}
+.import-sources summary { min-height: 52px; display: flex; align-items: center; font-size: 14px; font-weight: 600; cursor: pointer; }
+.import-sources[open] summary { border-bottom: 1px solid var(--line); }
+.import-sources summary + .import-line { border-top: 0; }
 
 /* ───────── 5. 아래에 잠깐 뜨는 알림 ───────── */
 .snack {

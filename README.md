@@ -31,6 +31,9 @@
 | `js/ui-scan.js` | 찍기 화면 |
 | `js/ui-editor.js` | 책 정보 고치기, 새 책 단계 고르기 |
 | `js/ui-settings.js` | 설정 |
+| `js/ui-import.js` | 목록 올리기 확인 창 (엑셀에서 읽은 책을 올리기 전에 보여 준다) |
+| `js/excel.js` | 엑셀(.xlsx)과 CSV 파일 읽기 |
+| `js/list-import.js` | 읽은 표에서 책 목록 뽑기 (칸 찾기, 한글책과 영어책 가리기, 지금 목록에 더하기) |
 | `js/sheets.js`, `js/dom.js`, `js/dates.js`, `js/sound.js`, `js/env.js` | 창, 그리기 도구, 날짜, 소리, 여는 방식 알아내기 |
 | `js/scanner.js`, `js/scan-worker.js`, `js/isbn.js` | 카메라 켜기, 바코드 읽기, 책 번호 확인 |
 | `js/test.js`, `css/app.css` | 바코드 시험판 |
@@ -39,6 +42,7 @@
 | `supabase/functions/book-lookup/index.ts` | 목록에 없는 책을 찾아 주는 중계 프로그램 (카카오 책 검색, Open Library) |
 | `vendor/zxing-wasm/` | 바코드 인식 엔진 zxing-wasm 3.1.8 (MIT 라이선스) |
 | `vendor/supabase/` | Supabase 공식 라이브러리 supabase-js 2.120.0 (MIT 라이선스) |
+| `vendor/fflate/` | 엑셀 파일의 압축을 푸는 fflate 0.8.4 (MIT 라이선스). 목록을 올릴 때만 불러온다 |
 | `manifest.webmanifest`, `icons/` | 홈 화면에 추가했을 때의 이름과 아이콘 |
 
 빌드 과정이 없습니다. 파일을 고치고 올리면 그대로 반영됩니다.
@@ -48,4 +52,4 @@
 
 이 저장소는 공개입니다. 독서 기록, 책 목록, 비밀 키는 여기에 넣지 않습니다.
 `js/config.js`의 주소와 공개 키는 공개해도 되는 값이고, 기록은 로그인한 계정만 읽고 쓸 수 있게 저장소 쪽에서 잠겨 있습니다.
-책 목록은 로그인한 뒤 설정 화면에서 파일로 올리며, 인터넷 저장소의 로그인 뒤쪽에만 있습니다.
+책 목록은 로그인한 뒤 설정 화면에서 엑셀(.xlsx)이나 CSV 파일로 올리며, 인터넷 저장소의 로그인 뒤쪽에만 있습니다. 파일은 폰 안에서 읽고, 올리면 지금 목록에 더해집니다.

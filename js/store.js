@@ -130,6 +130,11 @@ export function getCatalogMeta(kind) {
   return db.kvGet('catalog.meta.' + kind, null);
 }
 
+// 폰에 저장해 둔 목록 원본을 꺼낸다 (엑셀을 올릴 때 지금 목록과 합치려고)
+export function getCatalogData(kind) {
+  return db.kvGet('catalog.' + kind, null);
+}
+
 // ───────── 책 ─────────
 
 export function getBook(key) {

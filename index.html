@@ -192,7 +192,7 @@
     </div>
   </div>
 
-  <!-- 아래 막대: 화면 이동과 큰 '책 찍기' 버튼 -->
+  <!-- 아래 막대: 화면 이동과 큰 '책 조회' 버튼 (누르면 카메라로 바코드를 찍는 화면이 열린다) -->
   <nav class="bar" aria-label="화면 이동">
     <button id="tabToday" type="button" class="tab" aria-current="page">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6.5c-2-1.4-4.6-1.9-8-1.5v12c3.4-.4 6 .1 8 1.5 2-1.4 4.6-1.9 8-1.5V5c-3.4-.4-6 .1-8 1.5zM12 6.5v12"/></svg>
@@ -208,7 +208,7 @@
     </button>
     <button id="scanBtn" type="button" class="scan-btn">
       <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6v12M7.5 6v12M11 6v12M13.5 6v12M17 6v12M20 6v12"/></svg>
-      책 찍기
+      책 조회
     </button>
   </nav>
 </div>
@@ -221,7 +221,7 @@
     <button id="scanClose" type="button" class="icon-btn" aria-label="닫기">
       <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
-    <h1 class="sr-only">책 찍기</h1>
+    <h1 class="sr-only">책 조회</h1>
     <!-- 분류 고르기. 목록에 있는 책은 찍으면 알아서 맞는 분류로 바뀐다 -->
     <div id="segs" class="segs" role="group" aria-label="분류">
       <button type="button" data-seg="ko" aria-pressed="true">한글책</button>
@@ -316,8 +316,24 @@
     </button>
   </header>
   <div id="settingsBody" class="settings"></div>
-  <!-- 책 목록 파일을 고르는 칸 (버튼을 누르면 대신 열린다) -->
-  <input id="catalogFile" type="file" accept=".json,application/json" hidden>
+  <!-- 책 목록 파일을 고르는 칸 (버튼을 누르면 대신 열린다). 엑셀, CSV, 어플용 목록 파일을 여러 개 고를 수 있다 -->
+  <input id="catalogFile" type="file" multiple hidden
+    accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json">
+</section>
+
+<!-- 4-4. 목록 올리기: 엑셀에서 읽은 책을 올리기 전에 확인한다 -->
+<section id="importSheet" class="sheet" role="dialog" aria-modal="true" aria-labelledby="importTitle" hidden>
+  <header class="sheet-head">
+    <h2 id="importTitle">목록 올리기</h2>
+    <button type="button" class="icon-btn dark" data-close aria-label="닫기">
+      <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </header>
+  <p id="importLead" class="sheet-lead"></p>
+  <div id="importBody" class="settings"></div>
+  <div class="sheet-actions">
+    <button id="importGo" type="button" class="primary">올리기</button>
+  </div>
 </section>
 
 <!-- 5. 아래에 잠깐 뜨는 알림 (되돌리기 버튼이 붙을 수 있다) -->
@@ -336,7 +352,7 @@
     'js/main.js', 'js/config.js', 'js/store.js', 'js/db.js', 'js/sync.js', 'js/remote-supabase.js', 'js/catalog.js',
     'js/ui-today.js', 'js/ui-calendar.js', 'js/ui-stats.js', 'js/ui-scan.js', 'js/ui-editor.js', 'js/ui-settings.js',
     'js/rows.js', 'js/sheets.js', 'js/dom.js', 'js/dates.js', 'js/sound.js', 'js/env.js',
-    'js/scanner.js', 'js/scan-worker.js', 'js/isbn.js'];
+    'js/scanner.js', 'js/scan-worker.js', 'js/isbn.js', 'js/ui-import.js', 'js/excel.js', 'js/list-import.js'];
   var KEY = 'boot.retry';
   var handled = false;
 

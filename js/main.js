@@ -9,6 +9,7 @@ import { initToday, getDay, setDay, setNotes } from './ui-today.js';
 import { initScan, openScan } from './ui-scan.js';
 import { initEditors, openReview, openBook } from './ui-editor.js';
 import { initSettings, openSettings } from './ui-settings.js';
+import { initImport, startImport } from './ui-import.js';
 import { initCalendar, showCalendar, hideCalendar } from './ui-calendar.js';
 import { initStats, showStats, hideStats } from './ui-stats.js';
 import { inApp, outName, openOutside, copyText } from './env.js';
@@ -165,7 +166,8 @@ async function boot() {
   initToday({ openBook, snack });
   initScan({ sync, onClose: onScanClosed });
   initEditors();
-  initSettings({ sync, signOut, explain: explainError });
+  initSettings({ sync, signOut, explain: explainError, startImport });
+  initImport({ sync, explain: explainError, back: openSettings });
   // 달력에서 '이 날에 책 더하기'를 누르면 그날로 찍고, '시간 고치기'를 누르면 그날의 오늘 화면으로 간다
   initCalendar({ openBook, snack, scan: (day) => openScan(day), showDay });
   initStats({ openSettings });
@@ -174,7 +176,7 @@ async function boot() {
   el('tabToday').addEventListener('click', () => showDay(today()));
   el('tabCalendar').addEventListener('click', () => showTab('calendar'));
   el('tabStats').addEventListener('click', () => showTab('stats'));
-  // '책 찍기': 오늘 화면에서는 보고 있는 날에, 다른 화면에서는 오늘에 넣는다.
+  // '책 조회' 버튼: 오늘 화면에서는 보고 있는 날에, 다른 화면에서는 오늘에 넣는다.
   // 다 찍고 나면 방금 넣은 책이 보이도록 오늘 화면을 띄워 둔다.
   el('scanBtn').addEventListener('click', () => {
     if (tab !== 'today') showDay(today());

@@ -68,6 +68,34 @@ button:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
   font-weight: 600;
 }
 
+/* 카카오톡 같은 앱 안에서 열렸을 때의 안내 상자 */
+.inapp {
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #FFF1CC;
+  color: #4F3B00;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.inapp-text { margin: 0; font-size: 15px; line-height: 1.55; }
+.inapp-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.inapp-msg { margin: 0; font-size: 14px; line-height: 1.5; }
+.inapp-msg:empty { display: none; }
+
+.small-btn {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: #FFFFFF;
+  font-size: 15px;
+  font-weight: 600;
+}
+.small-btn.line { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); }
+
 .intro h1 {
   margin: 0 0 16px;
   font-family: var(--serif);
@@ -194,6 +222,13 @@ button:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
 .icon-btn[aria-pressed="true"] { background: #FFFFFF; color: var(--ink); }
 .icon-btn.dark { background: transparent; color: var(--ink); }
 
+/* 소리 버튼: 켜짐과 꺼짐에 따라 그림만 바꾼다 */
+#soundBtn[aria-pressed="true"] { background: rgba(13, 20, 43, 0.6); color: #FFFFFF; }
+#soundBtn[aria-pressed="false"] { color: #AEB7CC; }
+#soundBtn .off { display: none; }
+#soundBtn[aria-pressed="false"] .on { display: none; }
+#soundBtn[aria-pressed="false"] .off { display: block; }
+
 .chip-btn {
   height: 44px;
   padding: 0 14px;
@@ -227,8 +262,43 @@ button:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
   transition: border-color 0.15s;
 }
 
-/* 찍힌 순간 테두리가 초록으로 잠깐 바뀐다 */
-.finder.hit { border-color: var(--good); }
+/* 찍힌 순간: 네모가 초록으로 물들고 가운데에 확인 표시가 튀어나온다 */
+/* (아이폰 웹에서는 진동을 낼 수 없어서 눈과 소리로 확실히 알려 준다) */
+.finder.hit { border-color: var(--good); background: rgba(47, 191, 113, 0.3); }
+.finder.hit .laser { opacity: 0; }
+
+.hit-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 68px;
+  height: 68px;
+  margin: -34px 0 0 -34px;
+  border-radius: 34px;
+  background: var(--good);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  pointer-events: none;
+}
+.finder.hit .hit-mark { animation: hit-pop 0.55s ease-out; }
+
+@keyframes hit-pop {
+  0% { opacity: 0; transform: scale(0.5); }
+  22% { opacity: 1; transform: scale(1.1); }
+  45% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
+
+/* 방금 찍은 번호 카드와 새 책등도 살짝 움직여서 한 권이 쌓였다는 걸 보여 준다 */
+.toast.pop { animation: toast-pop 0.26s ease-out; }
+@keyframes toast-pop { from { transform: translateY(10px) scale(0.97); } to { transform: none; } }
+
+.spine.drop { animation: spine-drop 0.34s cubic-bezier(0.3, 1.4, 0.5, 1); }
+@keyframes spine-drop { from { transform: translateY(-28px); opacity: 0; } to { transform: none; opacity: 1; } }
 
 .corner {
   position: absolute;
@@ -260,6 +330,8 @@ button:focus-visible { outline: 3px solid #8FB8F5; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) {
   .laser { animation: none; }
   .finder { transition: none; }
+  .finder.hit .hit-mark { animation: none; opacity: 1; }
+  .toast.pop, .spine.drop { animation: none; }
 }
 
 .hint {

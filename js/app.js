@@ -17,18 +17,103 @@ const startBtn = el('startBtn');
 const cameraBtn = el('cameraBtn');
 const torchBtn = el('torchBtn');
 
+const soundBtn = el('soundBtn');
+
 const DEFAULT_HINT = '바코드를 네모 안에 비추면 알아서 찍혀요';
 const CAMERA_KEY = 'scan.camera';   // 고른 카메라를 기억해 두는 이름
+const SOUND_KEY = 'scan.sound';     // 소리를 껐는지 기억해 두는 이름
 
-// 홈 화면 어플로 열었는지, 사파리 같은 브라우저로 열었는지
+// ───────── 어디서 열었는지 알아내기 ─────────
+// 카카오톡 같은 앱 안인지, 홈 화면 어플인지, 일반 브라우저인지에 따라 카메라 동작이 달라서 결과에 같이 적는다
+const ua = navigator.userAgent;
+const isIOS = /iPhone|iPad|iPod/i.test(ua);
+
+// 링크를 누르면 자기 앱 안에서 열어 버리는 앱들
+function detectInApp() {
+  const apps = [
+    [/KAKAOTALK/i, '카카오톡'],
+    [/NAVER\(inapp/i, '네이버 앱'],
+    [/DaumApps/i, '다음 앱'],
+    [/Instagram/i, '인스타그램'],
+    [/FBAN|FBAV|FB_IAB/i, '페이스북'],
+    [/\bLine\//i, '라인'],
+  ];
+  for (const [pattern, name] of apps) if (pattern.test(ua)) return name;
+  return '';
+}
+
+function browserName() {
+  if (/CriOS|Chrome\//i.test(ua) && !/Edg|SamsungBrowser/i.test(ua)) return '크롬';
+  if (/SamsungBrowser/i.test(ua)) return '삼성 인터넷';
+  if (/FxiOS|Firefox/i.test(ua)) return '파이어폭스';
+  if (/EdgiOS|Edg\//i.test(ua)) return '엣지';
+  if (/Safari/i.test(ua)) return '사파리';
+  return '';
+}
+
+const inApp = detectInApp();
 const standalone =
   window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-const modeText = standalone ? '홈 화면 어플' : '브라우저(사파리)';
+const modeText = inApp
+  ? inApp + ' 안 브라우저'
+  : standalone
+    ? '홈 화면 어플'
+    : '브라우저' + (browserName() ? '(' + browserName() + ')' : '');
 el('modeLabel').textContent = '지금 여는 방식: ' + modeText;
+
+// 앱 안에서 열렸으면 사파리로 넘어가는 방법을 안내한다
+// (앱 안 브라우저에서는 홈 화면에 추가할 수 없고, 로그인이나 저장한 내용이 사파리와 따로 논다)
+const outName = isIOS ? '사파리' : '기본 브라우저';
+if (inApp) {
+  el('inappText').textContent =
+    '지금 ' + inApp + ' 안에서 열렸어요. 여기서도 찍어 볼 수 있지만, 홈 화면에 추가하려면 ' + outName + '에서 열어야 해요.';
+  el('openOutBtn').textContent = outName + '로 열기';
+  // 바깥 브라우저로 넘기는 주소는 카카오톡에만 있다
+  el('openOutBtn').hidden = inApp !== '카카오톡';
+  el('inappBox').hidden = false;
+}
+
+// 카카오톡에게 "이 주소를 바깥 브라우저로 열어 줘"라고 부탁한다
+// (카카오가 공식으로 보장하는 기능은 아니라서, 안 넘어갈 때의 방법도 같이 알려 준다)
+function openOutside() {
+  location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(location.href);
+  setTimeout(() => {
+    if (document.hidden) return;   // 넘어갔으면 아무 말도 하지 않는다
+    el('inappMsg').textContent =
+      '안 넘어가면 화면 아래의 공유 버튼에서 ' + outName + '를 고르거나, 주소 복사를 눌러 ' + outName + ' 주소창에 붙여 넣어 주세요.';
+  }, 1500);
+}
+
+async function copyAddress() {
+  const ok = await copyText(location.href);
+  el('inappMsg').textContent = ok
+    ? '주소를 복사했어요. ' + outName + '를 열고 주소창에 붙여 넣어 주세요.'
+    : '복사하지 못했어요. 주소창의 주소를 길게 눌러 복사해 주세요.';
+}
+
+// 글을 복사한다. 됐으면 true
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (err) {
+    // 복사 기능이 막힌 브라우저에서는 옛 방식으로 한 번 더 시도한다
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (again) { ok = false; }
+    area.remove();
+    return ok;
+  }
+}
 
 // 시험하는 동안 기억하는 값
 const state = {
-  scans: [],        // 찍은 기록: { code 번호, gap 앞 책에서 걸린 초, wrong 틀림 표시 }
+  scans: [],        // 찍은 기록: { code 번호, gap 앞 책에서 걸린 초, px 바코드 가로 길이, wrong 틀림 표시 }
   lastAt: 0,        // 마지막으로 찍힌 시각
   cameraMs: 0,      // 카메라를 켜는 데 걸린 시간
   cameras: [],      // 고를 수 있는 카메라 목록
@@ -37,8 +122,10 @@ const state = {
   speed: 0,         // 기록 화면을 열 때 잰 해석 속도
   active: false,    // 찍기 화면이 켜져 있는지
   audio: null,
+  sound: loadSoundChoice(),   // 찍힐 때 소리를 낼지
   wakeLock: null,
   hintTimer: 0,
+  hitTimer: 0,
   lastNotBook: '',
 };
 
@@ -73,6 +160,13 @@ function loadCameraChoice() {
 }
 function saveCameraChoice(id) {
   try { if (id) localStorage.setItem(CAMERA_KEY, id); else localStorage.removeItem(CAMERA_KEY); } catch (err) { /* 무시 */ }
+}
+
+function loadSoundChoice() {
+  try { return localStorage.getItem(SOUND_KEY) !== 'off'; } catch (err) { return true; }
+}
+function saveSoundChoice(on) {
+  try { localStorage.setItem(SOUND_KEY, on ? 'on' : 'off'); } catch (err) { /* 무시 */ }
 }
 
 // ───────── 카메라 켜기 ─────────
@@ -199,6 +293,12 @@ function leaveScan() {
 // ───────── 소리 ─────────
 // 아이폰은 사람이 화면을 누른 뒤에만 소리를 낼 수 있어서, 카메라 켜기를 누를 때 소리를 준비한다
 function unlockSound() {
+  // 아이폰은 옆의 무음 스위치가 켜져 있으면 웹의 효과음을 꺼 버린다.
+  // 소리 종류를 '재생'으로 알려 주면 무음이어도 소리가 난다 (지원하는 아이폰에서만. 끄려면 화면의 스피커 버튼)
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (err) { /* 지원하지 않으면 그냥 둔다 */ }
+
   const AudioCtx = window.AudioContext || window.webkitAudioContext;
   if (!AudioCtx) return;
   if (!state.audio) state.audio = new AudioCtx();
@@ -208,7 +308,7 @@ function unlockSound() {
 // 찍혔을 때 나는 짧은 삑 소리
 function beep() {
   const ctx = state.audio;
-  if (!ctx) return;
+  if (!ctx || !state.sound) return;
   const now = ctx.currentTime;
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -223,23 +323,50 @@ function beep() {
   osc.stop(now + 0.16);
 }
 
+// 스피커 버튼: 소리를 켜고 끈다
+function toggleSound() {
+  state.sound = !state.sound;
+  saveSoundChoice(state.sound);
+  soundBtn.setAttribute('aria-pressed', String(state.sound));
+  if (state.sound) {
+    unlockSound();
+    beep();   // 켰을 때 한 번 들려준다
+  }
+  flashHint(state.sound ? '찍힐 때 소리가 나요' : '소리를 껐어요');
+}
+
 // ───────── 책이 찍혔을 때 ─────────
-function onAccept(code) {
+function onAccept(code, detail) {
   const now = performance.now();
   const gap = (now - state.lastAt) / 1000;
   state.lastAt = now;
   state.lastNotBook = '';
-  state.scans.push({ code, gap, wrong: false });
+  state.scans.push({ code, gap, px: (detail && detail.px) || 0, wrong: false });
 
   beep();
-  if (navigator.vibrate) navigator.vibrate(40);   // 진동은 안드로이드에서만 된다
-
-  // 네모 테두리를 잠깐 초록으로
-  finder.classList.add('hit');
-  setTimeout(() => finder.classList.remove('hit'), 350);
+  // 진동은 안드로이드에서만 된다 (아이폰 사파리는 웹의 진동 기능이 없다)
+  if (navigator.vibrate) navigator.vibrate(40);
 
   setHint(DEFAULT_HINT);
   renderScanScreen();
+  celebrate();
+}
+
+// 찍힌 순간의 화면 표시: 네모가 초록으로 물들고 확인 표시가 뜨고, 번호 카드와 새 책등이 튀어 오른다
+function celebrate() {
+  clearTimeout(state.hitTimer);
+  replay(finder, 'hit');
+  state.hitTimer = setTimeout(() => finder.classList.remove('hit'), 560);
+  replay(toast, 'pop');
+  const newest = el('spines').lastElementChild;
+  if (newest) newest.classList.add('drop');
+}
+
+// 같은 움직임을 처음부터 다시 틀기 (연달아 찍혀도 매번 보이게)
+function replay(node, name) {
+  node.classList.remove(name);
+  void node.offsetWidth;   // 화면이 한 번 다시 계산하게 해서 움직임을 초기화한다
+  node.classList.add(name);
 }
 
 // 방금 찍은 번호, 권수, 책탑을 다시 그린다
@@ -305,6 +432,14 @@ function summarize() {
   const average = gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0;
   const fastest = gaps.length ? Math.min(...gaps) : 0;
   const cam = scanner.info();
+  // 바코드가 영상에서 얼마나 크게 잡혔는지 (작을수록 겨우 읽힌 것)
+  const sizes = state.scans.map((s) => s.px).filter((px) => px > 0);
+  const sizeText = sizes.length
+    ? '평균 ' + Math.round(sizes.reduce((a, b) => a + b, 0) / sizes.length) + ', 가장 작게 ' + Math.min(...sizes) + '픽셀'
+    : '아직 없어요';
+  const zoomText = cam.zoomRange
+    ? '지금 ' + (cam.zoom === null ? '모름' : cam.zoom) + ' (범위 ' + cam.zoomRange[0] + '~' + cam.zoomRange[1] + ')'
+    : '조절 안 됨';
   const rows = [
     ['여는 방식', modeText],
     ['찍은 권수', n + '권' + (wrong ? ' (틀림 ' + wrong + ')' : '')],
@@ -312,6 +447,8 @@ function summarize() {
     ['가장 빠른 간격', gaps.length ? fastest.toFixed(1) + '초' : '두 권부터 나와요'],
     ['카메라 켜는 데', (state.cameraMs / 1000).toFixed(1) + '초'],
     ['카메라', (cam.label || '이름 없음') + ' ' + cam.width + '×' + cam.height],
+    ['확대', zoomText],
+    ['바코드 폭', sizeText],
     ['해석 속도', '1초에 ' + state.speed.toFixed(0) + '장'],
     ['책 아닌 바코드', state.notBook + '번'],
   ];
@@ -374,27 +511,13 @@ function renderSheet() {
 async function copyResult() {
   const lines = ['[바코드 시험 결과]'];
   for (const [name, value] of summarize()) lines.push(name + ': ' + value);
-  lines.push('기기 정보: ' + navigator.userAgent);
+  // 한 줄에 한 권: 번호, 앞 책에서 걸린 시간, 바코드 폭(픽셀)
   state.scans.forEach((s, i) => {
-    lines.push((i + 1) + '. ' + s.code + ' (' + s.gap.toFixed(1) + '초)' + (s.wrong ? ' 틀림' : ''));
+    lines.push((i + 1) + '. ' + s.code + ' ' + s.gap.toFixed(1) + '초 ' + s.px + (s.wrong ? ' 틀림' : ''));
   });
-  const text = lines.join('\n');
-
-  let ok = false;
-  try {
-    await navigator.clipboard.writeText(text);
-    ok = true;
-  } catch (err) {
-    // 복사 기능이 막힌 브라우저에서는 옛 방식으로 한 번 더 시도한다
-    const area = document.createElement('textarea');
-    area.value = text;
-    area.style.position = 'fixed';
-    area.style.opacity = '0';
-    document.body.appendChild(area);
-    area.select();
-    try { ok = document.execCommand('copy'); } catch (again) { ok = false; }
-    area.remove();
-  }
+  // 기기 정보는 길어서 맨 끝에 둔다 (붙여 넣다 잘려도 위쪽 숫자는 남는다)
+  lines.push('기기 정보: ' + navigator.userAgent);
+  const ok = await copyText(lines.join('\n'));
   el('copyMsg').textContent = ok
     ? '복사했어요. 메시지에 붙여 넣어 보내 주세요.'
     : '복사하지 못했어요. 이 화면을 캡처해서 보내 주세요.';
@@ -416,6 +539,10 @@ startBtn.addEventListener('click', startCamera);
 el('closeBtn').addEventListener('click', leaveScan);
 cameraBtn.addEventListener('click', switchCamera);
 torchBtn.addEventListener('click', toggleTorch);
+soundBtn.addEventListener('click', toggleSound);
+soundBtn.setAttribute('aria-pressed', String(state.sound));
+el('openOutBtn').addEventListener('click', openOutside);
+el('copyUrlBtn').addEventListener('click', copyAddress);
 el('sheetBtn').addEventListener('click', openSheet);
 el('sheetClose').addEventListener('click', closeSheet);
 el('copyBtn').addEventListener('click', copyResult);

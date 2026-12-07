@@ -36,14 +36,24 @@ onmessage = async (event) => {
   const { id, width, height, buffer } = event.data;
   const started = performance.now();
   let codes = [];
+  let widths = [];   // 읽힌 바코드가 사진에서 차지한 가로 길이(픽셀)
   let error = '';
   try {
     await ready;
     const image = new ImageData(new Uint8ClampedArray(buffer), width, height);
     const results = await ZXingWASM.readBarcodes(image, OPTIONS);
-    codes = results.filter((r) => r.isValid).map((r) => r.text);
+    const valid = results.filter((r) => r.isValid);
+    codes = valid.map((r) => r.text);
+    widths = valid.map(barWidth);
   } catch (err) {
     error = String(err);
   }
-  postMessage({ type: 'result', id, codes, error, ms: performance.now() - started });
+  postMessage({ type: 'result', id, codes, widths, error, ms: performance.now() - started });
 };
+
+// 바코드 왼쪽 끝에서 오른쪽 끝까지의 길이. 너무 작게 잡혀서 겨우 읽힌 건지 알아보는 데 쓴다.
+function barWidth(result) {
+  const p = result.position;
+  if (!p || !p.topLeft || !p.topRight) return 0;
+  return Math.hypot(p.topRight.x - p.topLeft.x, p.topRight.y - p.topLeft.y);
+}

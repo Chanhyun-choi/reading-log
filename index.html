@@ -25,6 +25,15 @@
 <main id="intro" class="screen intro">
   <div class="intro-top">
     <p id="modeLabel" class="mode"></p>
+    <!-- 카카오톡 같은 앱 안에서 열렸을 때만 보이는 안내. 사파리로 넘기는 버튼이 들어 있다 -->
+    <div id="inappBox" class="inapp" hidden>
+      <p id="inappText" class="inapp-text"></p>
+      <div class="inapp-actions">
+        <button id="openOutBtn" type="button" class="small-btn">사파리로 열기</button>
+        <button id="copyUrlBtn" type="button" class="small-btn line">주소 복사</button>
+      </div>
+      <p id="inappMsg" class="inapp-msg" role="status"></p>
+    </div>
     <h1>바코드 시험판</h1>
     <p class="lead">책 10권을 쌓아 놓고 뒤표지의 바코드를 차례로 비춰 보세요. 얼마나 빨리, 정확하게 읽는지 확인하는 화면이에요.</p>
     <ol class="steps">
@@ -36,7 +45,7 @@
   <div class="intro-bottom">
     <p id="introError" class="error" role="alert" hidden></p>
     <button id="startBtn" type="button" class="primary">카메라 켜기</button>
-    <p class="fine">소리가 안 나면 아이폰 옆의 무음 스위치를 확인해 주세요.</p>
+    <p class="fine">찍히면 삑 소리가 나요. 찍기 화면 위쪽의 스피커 버튼으로 끌 수 있어요.</p>
   </div>
 </main>
 
@@ -53,6 +62,11 @@
       <button id="torchBtn" type="button" class="icon-btn" aria-label="손전등" aria-pressed="false" hidden>
         <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8l-1.5 6h-5zM9.5 9h5v10a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2zM12 13v2"/></svg>
       </button>
+      <!-- 소리 켜고 끄기. 켜짐 그림과 꺼짐 그림 중 하나만 보인다 -->
+      <button id="soundBtn" type="button" class="icon-btn" aria-label="찍힐 때 소리" aria-pressed="true">
+        <svg class="on" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <svg class="off" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3l5-4v13l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>
+      </button>
     </div>
   </header>
 
@@ -62,6 +76,10 @@
       <span class="corner tl"></span><span class="corner tr"></span>
       <span class="corner bl"></span><span class="corner br"></span>
       <span class="laser"></span>
+      <!-- 찍힌 순간 가운데에 잠깐 뜨는 초록 확인 표시 -->
+      <span class="hit-mark" aria-hidden="true">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+      </span>
     </div>
     <p id="hint" class="hint" role="status">바코드를 네모 안에 비추면 알아서 찍혀요</p>
   </div>

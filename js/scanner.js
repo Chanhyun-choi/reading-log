@@ -59,7 +59,7 @@ export class ReadFilter {
 export class BarcodeScanner {
   // video: 카메라 영상을 보여 줄 화면 요소
   // getRegion: 화면에서 바코드를 찾을 영역(네모 주변)을 알려 주는 함수
-  // onAccept(번호): 책 번호가 확정됐을 때
+  // onAccept(번호, { px 바코드 가로 길이 }): 책 번호가 확정됐을 때
   // onDuplicate(): 방금 찍은 책을 계속 비추고 있을 때 (한 번만 알림)
   // onNotBook(번호): 책이 아닌 바코드가 읽혔을 때
   constructor({ video, getRegion, onAccept, onDuplicate, onNotBook }) {
@@ -81,6 +81,8 @@ export class BarcodeScanner {
     this.decodeTimes = [];   // 해석 속도를 재려고 최근 해석 시각을 모아 둔다
     this.workerError = '';
     this.lastError = '';     // 사진 해석 중에 난 마지막 오류 (시험 결과에 같이 적는다)
+    this.grabShrink = 1;     // 방금 뜬 사진을 얼마나 줄였는지
+    this.sentShrink = 1;     // 해석 중인 사진을 얼마나 줄였는지
 
     // 해석 일꾼을 띄우고, 준비가 끝나면 알려 주는 약속을 만들어 둔다
     this.worker = new Worker(new URL('./scan-worker.js', import.meta.url));
@@ -157,7 +159,7 @@ export class BarcodeScanner {
 
   // 지금 켜진 카메라의 이름, 해상도, 손전등을 쓸 수 있는지
   info() {
-    if (!this.track) return { label: '', width: 0, height: 0, deviceId: '', torch: false };
+    if (!this.track) return { label: '', width: 0, height: 0, deviceId: '', torch: false, zoom: null, zoomRange: null };
     const settings = this.track.getSettings ? this.track.getSettings() : {};
     const caps = this.track.getCapabilities ? this.track.getCapabilities() : {};
     return {
@@ -166,6 +168,9 @@ export class BarcodeScanner {
       height: this.video.videoHeight || settings.height || 0,
       deviceId: settings.deviceId || '',
       torch: Boolean(caps.torch),
+      // 확대: 지금 값과 조절할 수 있는 범위 (조절을 지원하지 않는 기기는 null)
+      zoom: typeof settings.zoom === 'number' ? settings.zoom : null,
+      zoomRange: caps.zoom && typeof caps.zoom.max === 'number' ? [caps.zoom.min, caps.zoom.max] : null,
     };
   }
 
@@ -197,6 +202,7 @@ export class BarcodeScanner {
       return;
     }
     this.busy = true;
+    this.sentShrink = this.grabShrink;
     this.frameId += 1;
     this.worker.postMessage(
       { id: this.frameId, width: frame.width, height: frame.height, buffer: frame.data.buffer },
@@ -238,6 +244,7 @@ export class BarcodeScanner {
     const dh = Math.max(2, Math.round(sh * shrink));
     if (this.canvas.width !== dw) this.canvas.width = dw;
     if (this.canvas.height !== dh) this.canvas.height = dh;
+    this.grabShrink = shrink;
     this.ctx.drawImage(v, sx, sy, sw, sh, 0, 0, dw, dh);
     return this.ctx.getImageData(0, 0, dw, dh);
   }
@@ -255,7 +262,11 @@ export class BarcodeScanner {
     if (raw !== '' && !isBook) this.onNotBook(raw);
 
     const verdict = this.filter.push(isBook ? raw : '', now);
-    if (verdict.accepted) this.onAccept(verdict.accepted);
+    if (verdict.accepted) {
+      // 줄여서 해석했으면 원래 영상 기준의 길이로 되돌린다
+      const width = msg.widths && msg.widths[0] ? msg.widths[0] / (this.sentShrink || 1) : 0;
+      this.onAccept(verdict.accepted, { px: Math.round(width) });
+    }
     else if (verdict.duplicate) this.onDuplicate();
 
     // 화면이 다음 장면을 그릴 때 맞춰 다음 사진을 뜬다
